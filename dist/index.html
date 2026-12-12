@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>北邮漫游 · Campus Atlas</title>
+ <link rel="stylesheet" href="campus-score.css?v=arcade1">
+ <link rel="stylesheet" href="style.css?v=campus-film17">
+</head>
+<body>
+<canvas id="world" tabindex="0" aria-label="可交互校园三维场景，方向键或 WASD 移动"></canvas>
+<canvas id="vehicleLayer" aria-hidden="true" hidden></canvas>
+<header id="compass">
+ <nav class="campuses bar" aria-label="校区">
+  <svg class="swallow" viewBox="0 0 36 28" aria-hidden="true" fill="currentColor"><path d="M1 4.2 12.4 7l5.5 6.5 5.7-6.4L35 3l-8 7.5-6.4 3.7-2.7 5.6-2.7-5.3-6.3-3.3Z"/><path d="m6.7 15.9 8.9 1.1 2.3 4.6 2.5-4.8 8.7-1.2-7.9 4.8L18 25l-3.1-4.4Z" opacity=".72"/></svg>
+  <button data-campus="shahe" aria-pressed="true">沙河</button>
+  <button data-campus="haidian" aria-pressed="false">海淀</button>
+ </nav>
+ <div class="explore bar" role="group" aria-label="探索">
+  <button id="showSpots" aria-controls="drawer" aria-expanded="false" aria-keyshortcuts="L" title="沿路地标 L">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="9.5" r="2.45"/><path d="M19.2 9.4c0 5.2-7.2 12-7.2 12s-7.2-6.8-7.2-12a7.2 7.2 0 1 1 14.4 0Z"/></svg>
+   地标
+  </button>
+  <button id="showMap" aria-controls="mapBox" aria-expanded="false" aria-keyshortcuts="M" title="校园地图 M">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2.6 5.6 6.2-2.2L15.3 6l6.1-2.2v14.6l-6.1 2.1L8.8 18l-6.2 2.1ZM8.8 3.7v14M15.3 6v14.3"/></svg>
+   地图
+  </button>
+  <button id="moreBtn" aria-controls="preferences" aria-expanded="false" aria-label="更多：时节、音乐和资料" title="更多设置与资料">
+   <svg aria-hidden="true" viewBox="0 0 24 24" class="ellipsis"><circle cx="4.8" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19.2" cy="12" r="1.55"/></svg>
+  </button>
+ </div>
+</header>
+<section class="hero" id="hero">
+ <h1>北邮漫游</h1>
+ <p id="subhead"></p>
+</section>
+<nav class="journey bar" aria-label="出行方式">
+ <button id="begin" aria-pressed="false" title="步行漫游 · WASD 或方向键">步行</button>
+ <button id="ride" aria-keyshortcuts="B" aria-pressed="false" title="骑行或下车 B">骑行</button>
+ <button id="drive" aria-keyshortcuts="C" title="开车或下车 C" aria-pressed="false">开车</button>
+</nav>
+<button id="streetBack" class="bar" hidden><span aria-hidden="true">↙</span> 返回街景</button>
+<button id="leaveFilm" type="button" title="退出电影模式 Esc" aria-label="退出电影模式" hidden>
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg>
+</button>
+<aside id="mapBox" class="sheet" hidden aria-label="校园地图">
+ <div class="sheetHead"><h2 id="headline"></h2><button data-close="mapBox" aria-label="关闭地图">×</button></div>
+ <canvas id="map" width="266" height="174" aria-label="校区地图，点击标记前往，键盘用户可选下方的地标列表"></canvas>
+ <div class="mapLine"><span id="status" role="status"></span><span aria-label="上方为北">↑ N</span></div>
+ <div class="mapTools">
+  <button id="listFromMap">地标列表</button><button id="overlook">鸟瞰</button><button id="reset">回到起点</button>
+ </div>
+</aside>
+<aside id="drawer" class="sheet" hidden aria-label="沿路地标">
+ <div class="sheetHead"><h2>沿路地标</h2><button id="closeSpots" aria-label="关闭地标">×</button></div>
+ <div id="spotList"></div>
+</aside>
+<aside id="preferences" class="sheet" hidden aria-label="设置与资料">
+ <div class="sheetHead"><h2>漫游设置</h2><button data-close="preferences" aria-label="关闭设置">×</button></div>
+ <fieldset id="seasonControl" hidden>
+  <legend>时节</legend>
+  <button data-season="original" aria-pressed="false">原景</button>
+  <button data-season="autumn" aria-pressed="true">秋日</button>
+  <button data-season="winter" aria-pressed="false">冬日</button>
+ </fieldset>
+ <fieldset id="riderControl" hidden>
+  <legend>骑手</legend>
+  <button type="button" data-rider="female" aria-pressed="true">奶油白</button>
+  <button type="button" data-rider="male" aria-pressed="false">靛蓝</button>
+ </fieldset>
+ <div class="atlas-weather">
+  <button id="lighting" class="mode" aria-label="切换昼夜"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2.1m0 15.8V22M2 12h2.1m15.8 0H22M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg><span>黄昏</span></button>
+  <div id="campusScore" class="campus-score" role="group" aria-label="校园配乐">
+   <button type="button" id="scoreToggle" aria-pressed="false" aria-label="播放或暂停《风过长廊》" title="播放《风过长廊》">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M8 17V6l12-3v12M8 9l12-3"/>
+     <g stroke="none" fill="currentColor"><ellipse cx="5.4" cy="17.5" rx="3.5" ry="2.65" transform="rotate(-20 5.4 17.5)"/><ellipse cx="17.4" cy="15.5" rx="3.5" ry="2.65" transform="rotate(-20 17.4 15.5)"/></g>
+     <path class="score-off" d="m3 3 18 18"/>
+    </svg>
+    <span>音乐</span>
+   </button>
+   <button type="button" id="scoreOptions" aria-expanded="false" aria-controls="scorePanel" aria-label="音乐音量" title="音乐音量">
+    <svg aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 4 4 4-4"/></svg>
+   </button>
+   <div id="scorePanel" hidden>
+    <div><strong>风过长廊</strong><small id="scoreScene">白昼 · 木弦</small></div>
+    <label for="scoreVolume">音量 <input id="scoreVolume" type="range" min="0" max="100" value="46" step="1"><output id="scoreLevel" for="scoreVolume">46%</output></label>
+   </div>
+   <span id="scoreStatus" role="status" aria-live="polite"></span>
+  </div>
+ </div>
+ <button id="enterFilm" type="button" aria-keyshortcuts="H" title="隐藏界面，按 Esc 恢复">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+  电影模式 <kbd>H</kbd>
+ </button>
+ <div class="records">
+  <button id="openPhotos">实拍图景</button><button id="openStructure">原图对照</button>
+  <button id="openAudit">建筑核对</button><button id="sourcesBtn">资料与边界</button>
+ </div>
+ <details id="atlasHelp">
+  <summary>操作指南</summary>
+  <p>拖动画面环顾四周。用方向键、WASD 或屏幕方向键移动。再选当前的骑行或开车即可下车。</p>
+  <p>骑行按 B，开车按 C。V 切换视角，R 后看，空格刹车，X 回到车道。</p>
+  <p>骑行时，按 P 或点速度表定速巡航，方向自己把握，刹车退出。按 V 依次切换电影跟骑、骑手和跟骑视角。</p>
+  <p>M 地图，L 地标，H 隐藏界面，Esc 退出。</p>
+  <small id="eyebrow"></small><p id="intro"></p>
+ </details>
+</aside>
+<div id="reticle" hidden></div>
+<div class="life-hud"><button type="button" id="lifePrompt" hidden><kbd>F</kbd> <span>打招呼</span></button><output id="lifeReply" role="status" hidden></output></div>
+<section id="driveHUD" class="drive-hud" aria-label="驾驶仪表" hidden>
+ <div class="drive-speed"><output id="driveSpeed">0</output><span>km/h</span><b id="driveGear">D</b></div>
+ <div><strong id="driveNote" role="status">校园道路</strong><p>W/S 行驶 · A/D 转向 · 空格刹车 · R 后看</p></div>
+ <button id="driveCamera" aria-label="切换到车内视角" aria-keyshortcuts="V" type="button">车内 V</button>
+ <button id="driveBrake" aria-label="刹车" type="button">刹车</button>
+ <button id="driveRoad" aria-label="回到道路" aria-keyshortcuts="X" title="回到车道 X" type="button">回车道</button>
+</section><div id="driveHood" class="drive-hood" aria-hidden="true" hidden></div><div id="waypoints" aria-hidden="true"></div>
+<section id="local" hidden>
+ <details id="nearDetails"><summary><strong id="nearName"></strong></summary>
+  <p id="nearText"></p><a id="nearSource" target="_blank" rel="noopener" hidden>地标资料 ↗</a>
+ </details>
+</section>
+<div id="mobile" hidden><button data-key="w" aria-label="前进">▲</button><div><button data-key="a" aria-label="左移">◀</button><button data-key="s" aria-label="后退">▼</button><button data-key="d" aria-label="右移">▶</button></div></div>
+
+<dialog id="structureDeck" aria-labelledby="structureTitle"><div class="photo-shell audit-shell">
+ <section class="photo-header"><div><small>STRUCTURE &amp; SOURCES</small><h2 id="structureTitle">原图对照</h2><p id="structureCampus"></p></div><button id="closeStructure" type="button" aria-label="关闭原图对照">×</button></section>
+ <p class="audit-intro">原图与模型分开。先核对方位、形体和铺装，后看材质；照片看不到的背面、未测的尺寸仍是近似。</p>
+ <div id="structureEntries"></div></div></dialog>
+<dialog id="auditDeck" aria-labelledby="auditTitle">
+ <div class="photo-shell audit-shell"><section class="photo-header"><div><small>BUILDING EVIDENCE</small><h2 id="auditTitle">逐栋核对</h2><p id="auditCampus"></p></div><button id="closeAudit" type="button" aria-label="关闭建筑核对">×</button></section>
+ <p class="audit-intro">按模型体量逐项列出出处。一栋建筑可能由多个体量组成；没有独立外观证据的占位，不当作实景。</p>
+ <section class="audit-controls"><label>按名称查找 <input type="search" id="auditSearch" placeholder="图书馆、教学楼、门、广场"></label><label>证据类型 <select id="auditFilter"><option value="all">全部</option><option value="matched">实拍参照重建</option><option value="plan">图纸参照重建</option><option value="reference">有影像，待改</option><option value="map">校图定位</option><option value="approx">具名示意</option><option value="unknown">无名占位</option></select></label></section>
+ <p id="auditCount" role="status"></p><div id="auditEntries"></div>
+ </div></dialog>
+<dialog id="photoDeck" aria-labelledby="photoTitle"><div class="photo-shell">
+ <section class="photo-header"><div><small>PHOTOGRAPHIC FIELD RECORD</small><h2 id="photoTitle">实拍图景</h2><p id="photoCampus"></p></div><button id="closePhotos" type="button" aria-label="关闭实拍图景">×</button></section>
+ <div id="photoPager" aria-label="选择实拍视角"></div>
+ <figure class="photo-frame"><img id="realPhoto" alt=""><figcaption><div><strong id="photoLabel"></strong><p id="photoCaption"></p></div><button id="photoJump" type="button" hidden>去附近的 3D 视点</button></figcaption></figure>
+ <p id="photoCredit"></p>
+ <section class="photo-films" aria-label="视频原片"><h3>沿路视频</h3><p>打开原作者页面。影片不拼接成 360° 街景。</p><div id="photoFilms"></div></section>
+ </div></dialog>
+<dialog id="sources"><button id="closeSources" aria-label="关闭资料">×</button><small>ABOUT THIS ATLAS</small><h2>按校方资料重建的校园</h2><p id="mapNote"></p><p>重点建筑的体块、朝向和立面参照照片或图纸重建。逐项出处与未核体量见「建筑核对」。校园路网按地图布置；铺装、路灯、绿化、门窗细节为程序化近似，未现场测量。沙河南门已按 2023 年建成实拍重做：两翼分开，保留中央通路。实拍图景单独标记拍摄时间、作者和相邻视点。</p><ul id="refs"></ul><p>创意参照：<a href="https://developers.openai.com/showcase/paris-atlas" target="_blank" rel="noopener">OpenAI Showcase · Paris Atlas</a></p><p>非实景扫描或精确导航。仅包含公开资料可见的室外空间；建筑立面、植被、光线及局部尺度为艺术重建。</p></dialog>
+<script defer src="campus-score.js?v=arcade1"></script>
+<script src="shahe.js?v=campus-film17"></script><script src="haidian.js?v=campus-film17"></script><script src="shahe-detail.js?v=campus-film17"></script><script src="haidian-detail.js?v=campus-film17"></script><script src="photo.js?v=campus-film17"></script><script src="building-audit.js?v=campus-film17"></script><script src="architecture.js?v=campus-film17"></script><script src="library-structure.js?v=campus-film17"></script><script src="gate-structure.js?v=campus-film17"></script><script src="track-structure.js?v=campus-film17"></script><script src="landscape-structure.js?v=campus-film17"></script><script src="shahe-teaching-detail.js?v=campus-film17"></script><script src="shahe-civic-detail.js?v=campus-film17"></script><script src="shahe-field-detail.js?v=campus-film17"></script><script src="shahe-photo-material.js?v=campus-film17"></script><script src="shahe-surface.js?v=campus-film17"></script><script src="structure-guide.js?v=campus-film17"></script><script src="haidian-precinct.js?v=campus-film17"></script><script src="drive-model.js?v=campus-film17"></script><script src="campus-life.js?v=campus-film17"></script><script src="chase-drive.js?v=campus-film17"></script>
+<script src="campus-seasons.js?v=campus-film17"></script>
+<script src="campus-bike.js?v=campus-film17"></script>
+<script src="windfield-botany.js?v=campus-film17"></script>
+<script src="shahe-wind-park.js?v=campus-film17"></script>
+<script src="atlas.js?v=campus-film17"></script>
+<script src="atlas-interface.js?v=campus-film17"></script>
+</body></html>

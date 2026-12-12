@@ -1,0 +1,59 @@
+/* The score controls stay inside the existing header, never over the joystick. */
+.atlas-weather,.campus-score,#scoreToggle,#scoreOptions,#scorePanel>div,#scorePanel label{
+ display:flex;align-items:center;white-space:nowrap
+}
+.atlas-weather{gap:9px}
+.campus-score{position:relative;background:#213133bf;border:1px solid #ffffff42;border-radius:5px}
+.campus-score:focus-within,.campus-score:hover{border-color:#f1cd839f}
+.campus-score button{border:none;border-radius:4px;padding:0;justify-content:center;height:43px}
+.campus-score button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#scoreToggle{padding:0 12px;gap:7px}
+#scoreToggle svg{width:19px;height:19px}
+#scoreToggle[aria-pressed="true"]{color:var(--gold)}
+#scoreToggle[aria-pressed="true"] .score-off{display:none}
+#scoreToggle[aria-busy="true"] svg{animation:score-loading 1s ease-in-out infinite alternate}
+@keyframes score-loading{to{opacity:.48;transform:translateY(-2px)}}
+#scoreOptions{width:32px;position:relative}
+#scoreOptions:before{content:"";width:1px;height:46%;background:#ffffff40;position:absolute;left:0}
+#scoreOptions svg{width:12px;height:12px}
+#scoreOptions[aria-expanded="true"] svg{color:var(--gold);transform:rotate(180deg)}
+#scorePanel,.campus-score[data-error] #scoreStatus{
+ position:absolute;right:-1px;top:calc(100% + 9px);width:min(256px,calc(100vw - 28px));
+ background:#152826f7;box-shadow:0 10px 26px #0b1b233d;color:var(--ink);
+ border-radius:7px;border:1px solid #fff3;padding:14px 16px;font-size:.82rem
+}
+#scorePanel>div{justify-content:space-between}
+#scorePanel strong{font:500 1.05rem/1.4 "Songti SC",SimSun,serif;letter-spacing:.1em}
+#scorePanel small{font:inherit;color:var(--gold);letter-spacing:.025em}
+#scorePanel label{gap:10px;margin-top:7px}
+#scoreVolume{min-width:0;flex:1;width:90px;accent-color:var(--gold);height:30px;padding:0;margin:0;cursor:pointer}
+#scoreLevel{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.campus-score:not([data-error]) #scoreStatus,.campus-score:has(#scorePanel:not([hidden])) #scoreStatus{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0
+}
+body>header:has(#scorePanel:not([hidden])),body>header:has(.campus-score[data-error]){z-index:10}
+@media(max-width:760px),(max-height:510px){
+ body>header{gap:6px;padding-inline:10px}
+ .atlas-weather{gap:5px}
+ #scoreToggle span{display:none}
+ #scoreToggle{padding:0;width:37px}
+ #scoreOptions{width:31px}
+ .campus-score button{height:37px}
+}
+@media(max-width:600px){
+ body>header{gap:4px}
+ .campus-score button{height:35px}
+}
+@media(max-width:386px){
+ body>header .seal{display:none}
+ body>header{padding-inline:8px}
+}
+@media(max-width:346px){
+ body>header #lighting span{display:none}
+ body>header #lighting{padding:0;width:32px;height:37px}
+}
+@media(max-width:303px){
+ body>header .brand strong{display:none}
+ body>header .seal{display:grid}
+}
+@media(prefers-reduced-motion:reduce){#scoreToggle[aria-busy="true"] svg{animation:none}}

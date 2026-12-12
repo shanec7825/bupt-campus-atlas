@@ -1,0 +1,67 @@
+/* Traceable acceptance views; source links remain at the publisher. */
+(() => {
+ const vi=n=>'https://vi.bupt.edu.cn/info/1102/'+n+'.htm';
+ const ss='https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1';
+ const film='https://zsc.bupt.edu.cn/__local/C/EE/B7/B2A66C4AA3D39AD2706D8B5F8B4_660D87BC_3597C45B.mp4?e=.mp4';
+ const cc=(f)=>'https://commons.wikimedia.org/wiki/File:'+f;
+ const key={
+  shahe:[
+   {spot:'雁南园 · 宿舍外廊',kind:'新补实拍 · 雁南园 3 号楼',title:'雁南园 3 号楼 · 宿舍外廊',what:'蓝色楼牌可辨为雁南园 3 号楼。对照成对灰砖窗框、棕色百叶，向下看玻璃门、台阶、坡道和三组深窗。朝向、楼栋定位与未入镜楼层均为估绘。',parts:[]},
+   {spot:'湖边木栈道',kind:'新补实拍 · 构造和材料',title:'湖边 · 防滑木纹、暗缝及栏杆',what:'横铺木板带防滑槽，栏杆为深灰横框与交替斜杆。水面和岸边树木按实拍调整，栏杆起止、喷泉位置是估绘。',parts:[['北邮后勤部 · 湖区绿化','https://hq.bupt.edu.cn/info/1009/1147.htm']]},
+   {spot:'公教楼 · 砖墙与铺地',kind:'新补实拍 · 材料参照',title:'教学楼 · 红砖错缝与灰石大板',what:'砖近拍确认了砖皮颗粒、错开的砂浆缝和块间色差。低头可见大板缝、深浅间杂；默认保留无雪季节，不把实拍的积雪压成永久地表。',parts:[]},
+   {spot:'景观湖',kind:'校图和建成实拍',title:'沙河湖区 · 东西岸与中轴',survey:[0,139,155],what:'先看湖的轮廓与步道是否随地形转弯，再看主轴如何经过湖区。两侧水面不镜像，别把某个机位看到的栏杆和喷泉复制到全湖。',parts:[['校园平面图',ss],['校方片 01:14',film+'#t=74.3']]},
+   {spot:'公共教学楼',kind:'实拍与建筑线稿',title:'沙河公教楼 · 东南角',survey:[-78,59,104],what:'从东南角低处观察通高柱廊、凹进去的横廊、开敞的下部和外台阶。与实拍互证，楼内和未拍立面不作实测。',parts:[['公共教学楼原片',vi(1077)],['北邮建筑线稿','https://vi.bupt.edu.cn/info/1092/1045.htm']]},
+   {spot:'教学实验综合楼',kind:'总平面、轴测与线稿',title:'教学实验综合楼 · N 楼、S 楼与报告厅',survey:[69,61,125],what:'俯看主翼和中部矮体量的位置，街景再观察凹口、桥和楼梯。报告厅是同一组团里的矮体量，不另造一幢孤立大楼。',parts:[['设计方原图与竣工照','https://tuijb.lsnu.edu.cn/info/1069/1476.htm'],['北邮建筑线稿','https://vi.bupt.edu.cn/info/1092/1043.htm']]},
+   {spot:'智慧教学楼',kind:'实景与校图',title:'智慧教学楼 S1 · 西廊与楼梯',survey:[223,55,105],what:'从路上看长廊与楼体的高差。西侧有面向庭院的深窗、侧向敞开的楼梯和两处廊口。背面仍按设计图推定。',parts:[['2021 年实景 · 西侧组团','https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-3-Ml2WLPpI.jpg'],['校方建设报道 · 新浪转载','https://news.sina.com.cn/c/2021-05-25/doc-ikmxzfmm4621265.shtml'],['沙河校区示意图',ss],['设计团队组团总平','https://tuijb.lsnu.edu.cn/__local/0/18/36/F4B8708DA796B3761A813153238_1D4A3830_29DAC.jpg?e=.jpg']]},
+   {spot:'马克思主义学院楼',kind:'实景与校图',title:'灰砖、金字和折角玻璃',what:'院名墙上层向后收，玻璃绕向深色阳台。墙边浅阶与另一侧低通道都可以走进内院。模型后坡为走路体验补设，并非实地无障碍路线。',parts:[['2021 年实景 · 院名墙近景','https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-5-pGzVyQ37.jpg'],['校方建设报道 · 新浪转载','https://news.sina.com.cn/c/2021-05-25/doc-ikmxzfmm4621265.shtml'],['沙河校区示意图',ss]]},
+   {spot:'人文学院楼',kind:'实景与校图',title:'东侧院墙 · 两组凸窗',what:'校图上的人文学院楼面朝院内。入口靠一侧，两组有深色边框的凸窗在上面错开；实景图并未标注各翼边界。',parts:[['2021 年实景 · 凸窗与门厅','https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-2-DmHUeIJA.jpg'],['校方建设报道 · 新浪转载','https://news.sina.com.cn/c/2021-05-25/doc-ikmxzfmm4621265.shtml'],['沙河校区示意图',ss]]},
+   {spot:'S1–S3 · 拼色内院',kind:'实景与校图',title:'院内拼色铺地与草坪',what:'内院不是一块矩形运动场。彩色与灰白地带转折相接，砖墙下的绿色边缘有宽有窄，廊口外还有远处的红楼。',parts:[['2021 年实景 · 院内回望','https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-1-W3d5ZIYi.jpg'],['校方建设报道 · 新浪转载','https://news.sina.com.cn/c/2021-05-25/doc-ikmxzfmm4621265.shtml'],['沙河校区示意图',ss]]},
+   {spot:'工程实验楼',kind:'校方建成实拍',title:'工程实验楼 · 院内楼梯与折廊',what:'按近处可见的灰墙、凹口、外露折返楼梯和横向错层走廊建模。庭院的曲径按原片近似，不画成球场。',parts:[['工程实验楼校方实拍',vi(1075)],['校园平面图',ss]]},
+   {spot:'二维码广场',kind:'校园图与原始实景',title:'二维码广场 · 四楼十字庭院',survey:[-75,-74,112],what:'四个方向分别是综合办公楼、学生活动中心、风味餐厅和教工餐厅。看低层通道如何与上层的连桥并存。',parts:[['校园平面图',ss],['学生活动中心校方实拍',vi(1082)],['北邮后勤部场地说明','https://hq.bupt.edu.cn/info/1010/1490.htm']]},
+   {spot:'鸿雁路 · 十字路口',kind:'校方实拍',title:'鸿雁路 · 十字路口',what:'先看斑马线和弧形路缘，再抬头找蓝色双翼路灯。西北侧的红白字牌背后，银杏成排伸向活动中心。灯距、路幅和绿地的边界为近似。',parts:[['校方路口实拍',vi(1076)],['学生活动中心正立面','https://vi.bupt.edu.cn/info/1092/1040.htm'],['校区平面图',ss]]},
+   {spot:'公教楼 · 入口台阶',kind:'建筑线稿与校方照片',title:'公教楼 · 分开的两段台阶',what:'从绿篱的开口走上去，砖墙把宽台阶分成两条路线，西侧多抬起一小段。台阶级数、扶手间距与局部高度依照片推定。',parts:[['公教楼入口 · 校方实拍','https://vi.bupt.edu.cn/info/1102/1077.htm'],['立面轮廓 · 校方线稿','https://vi.bupt.edu.cn/info/1092/1045.htm']]},
+   {spot:'数媒楼 · 悬挑门厅',kind:'校图与历史照片',title:'数媒楼 · 悬挑门厅',what:'浅色石材围成门框，四层七列红砖窗格悬在玻璃门厅上。楼体按校图斜置，草坪边线与背立面近似。',parts:[['校园漫游存档 · 2022 年外观','https://where-to-study.cn/campus-map/assets/shahe-media-school-2022-BdfZNZPf.jpg'],['校方手册 · 校园图',ss]]},
+   {spot:'网安楼 · 玻璃转角',kind:'校图与历史照片',title:'网安楼 · 玻璃转角',what:'高处的三层玻璃嵌在深灰砖框里，下方一圈连续横窗转过楼角。主立面依旧照，侧翼、护栏深度和小路尺度近似。',parts:[['校园漫游存档 · 2022 年外观','https://where-to-study.cn/campus-map/assets/shahe-network-security-2022-DqkPtWmu.jpg'],['校方手册 · 校园图',ss]]},
+   {spot:'智动楼 · 东端敞廊',kind:'校图与历史照片',title:'智动楼 · 东端敞廊',what:'路边的灰砖窗墙在东端收出一段敞廊。2022 年图像按邮政工程组团归档，这里沿用校图上的学院名，侧翼体块按图推定。',parts:[['校园漫游存档 · 2022 年外观','https://where-to-study.cn/campus-map/assets/shahe-postal-intelligent-2022-CjDMOp9_.jpg'],['校方手册 · 校园图',ss]]},
+   {spot:'理学楼',kind:'校图与历史照片',title:'理学楼 · 庭院与折返楼梯',what:'越过小路，白色雨棚接住通往门厅的步道。左侧能看见灰墙内折返的白色楼梯，右侧浅楼和背面形状为近似。',parts:[['校园漫游存档 · 2022 年外观','https://where-to-study.cn/campus-map/assets/shahe-science-school-2022-lxGwFoSZ.jpg'],['校方手册 · 校园图',ss]]},
+   {spot:'医务室',kind:'校图与旧照',title:'医务室 · 蓝色雨棚',what:'楼前台阶与短坡道在同一处入口会合。檐口上方，二楼的五组小窗向后退了一段。旧照不能确认今天的外观，背面及坡度为近似。',parts:[['历史图像 · 校园漫游','https://where-to-study.cn/campus-map/assets/shahe-medical-2018-BBGNo0mm.jpg'],['综合办公楼北侧 · 校方说明','https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=2']]},
+   {spot:'甲子钟',kind:'校方实拍',title:'国脉路口 · 甲子钟',what:'迎着围网看，几块白色折面在左侧同一个折点扇形展开。花岗岩底座上刻着钟名。路口牌位、钟背和围网长度为示意。',parts:[['甲子钟校方实拍',vi(1074)],['国脉路、鸿雁路交会处','https://edu.people.com.cn/n/2015/1018/c1006-27710510.html']]},
+   {spot:'北邮星塔',kind:'校方实拍',title:'北邮星塔 · 横索与小帆',what:'白色弧肋从地面向上收束，沿横索层层挑起小帆，蓝紫色塔冠外绕一圈银翼。背面的支脚和丝索排布为推定，校庆临时展板不作常设。',parts:[['星塔校方实拍',vi(1084)],['校区平面图',ss]]},
+   {spot:'学生活动中心',kind:'校方实拍和线稿',title:'学生活动中心 · 广场一侧',what:'从西南角看楼名上方的断续横窗。转过路口，银白墙面上九扇竖窗的上沿齐平，下沿逐级延长。',parts:[['学生活动中心校方实拍',vi(1082)],['学生活动中心线稿','https://vi.bupt.edu.cn/info/1092/1040.htm']]},
+   {spot:'学生餐厅',kind:'建成实拍与校方方案',title:'南区学生餐厅 · 灰砖与湖畔退台',survey:[-99,188,77],what:'按人文学院迎新实拍核对冷灰砖、两层窄窗、三层出挑檐、玻璃栏板、矮墙洞口和两组三级台阶。别和二维码广场的红砖餐厅混淆。侧面外梯按 2021 方案近似，背面、尺寸和绿植位置未测。',parts:[['北邮人文学院 · 生活指引第 3 项','https://www.sohu.com/a/713718139_121124021'],['校方 2021 建设方案（非竣工照）','https://news.sina.com.cn/c/2021-05-25/doc-ikmxzfmm4621265.shtml'],['后勤部 · 北侧空地','https://hq.bupt.edu.cn/info/1010/1612.htm'],['校园平面图',ss]]},
+
+   {spot:'沙河图书馆',kind:'建筑图纸',title:'沙河图书馆',what:'从南侧检查台阶、白柱与入口；从东南侧辨认庭院、内街和连廊。不要把不同机位拍到的轮廓当作同一立面。',parts:[['设计团队分析与图纸','https://tuijb.lsnu.edu.cn/info/1069/1476.htm'],['建筑轴测原图','https://tuijb.lsnu.edu.cn/__local/9/57/5C/8DC4FBC8A4E6F22DB970126B145_1E545999_19637.jpg?e=.jpg'],['北邮招生网外观','https://zsb.bupt.edu.cn/info/1044/1694.htm']]},
+   {spot:'图书馆内街东口',kind:'平面和轴测',title:'沙河图书馆 · 内街与跨接连廊',what:'从东向西看一层内街是否贯通，并仰看看上层跨过内街的连廊。正南台阶与东南庭院不是同一处。',parts:[['图书馆总平面','https://tuijb.lsnu.edu.cn/__local/9/91/09/B959D3E3AC51557AF2C133A0A24_A458EF1F_1B7EC.jpg?e=.jpg'],['建筑轴测','https://tuijb.lsnu.edu.cn/__local/9/57/5C/8DC4FBC8A4E6F22DB970126B145_1E545999_19637.jpg?e=.jpg']]},
+   {spot:'田径场',kind:'平面和实拍',title:'沙河西田径场',what:'校方航拍和日光实拍显示：深蓝外圈、浅蓝内外沿和绿色内场；平面图确认球场在东侧与南端。',parts:[['北邮学生处实拍','https://xsc.bupt.edu.cn/info/1021/1814.htm'],['校方照片转载','https://peking.bjd.com.cn/content/s68cd23d8e4b0221b9bed19e0.html'],['校方地图',ss]]},
+   {spot:'南门',kind:'不同机位实拍',title:'沙河南门',what:'从道路看是灰色沥青和分开的门翼；校内连接广场有放射砖缝和弧形刻字铺装。两张记录不是相反证据。',parts:[['2023 年道路侧照片',cc('BUPT_Shahe_Campus_(20231202143149).jpg')],['2026 年校方片 01:13',film+'#t=72.9']]},
+   {spot:'南门校名墙',kind:'斜向原图',title:'沙河南门 · 校名墙',what:'校名墙、玻璃翼和浅石铺装是同一组入口的另一侧，不用道路相机代替。',parts:[['北邮校方斜向视频 01:13',film+'#t=72.9'],['2023 年道路侧照片',cc('BUPT_Shahe_Campus_(20231202143149).jpg')]]},
+   {spot:'雁西园',kind:'规划图与校方文件',title:'雁西园 · 校园西南角',what:'从雁南园 5 号楼向西。校园图还标作研究生宿舍，收费公示已明确 B1 至 B4 就是雁西园 1 至 4 号。十层浅色窗格、屋面条带参考的是效果图。',survey:[-421,192,101],parts:[['公开总平和效果图','https://www.sohu.com/a/870071214_121123521'],['北邮收费公示第 3 页','https://xxgk.bupt.edu.cn/__local/5/8A/F3/B95730D47B00E816CC7BBDDC01F_85C77C55_3191D.pdf#page=3'],['沙河校区图',ss]]},
+   {spot:'雁西园 · 院心草坪',kind:'规划总平',title:'四座折角楼与院心草坪',what:'围合草坪的四幢楼，沿长边留出两条人行廊道。后勤部已发布 1 至 4 号楼的洗衣房试运营通知，但无法据此核对每座门廊。坐凳、绿植和灯位是示意。',survey:[-407,197,57],parts:[['后勤部 · 1–4 号楼','https://hq.bupt.edu.cn/info/1010/1613.htm'],['建筑总平','https://www.sohu.com/a/870071214_121123521']]},
+   {spot:'雁西园 · 斜向转角',kind:'规划参照',title:'贴着斜向边线的短翼',what:'西侧两栋较短，其中一幢与南边线斜交。学生指南提到 5、6 号楼；这两幢的具体编号及交付状态待核，北侧球场也只按规划表现。',survey:[-452,186,62],parts:[['北京市招标计划 · 四至','https://ggzyfw.beijing.gov.cn/jyxxgcjszbjh/20240819/4637310.html'],['学生指南 · 住宿条件','https://guide.byrdocs.org/%E6%B2%99%E6%B2%B3%E6%A0%A1%E5%8C%BA/%E4%BD%8F%E5%AE%BF%E6%9D%A1%E4%BB%B6/'],['规划效果图','https://www.sohu.com/a/870071214_121123521']]},
+   {spot:'基建修缮部',kind:'实拍与校图',title:'基建修缮部',what:'用入口照片核对两层白色墙体、屋顶红字和窗下空调机。未照到的北侧和门位为示意。',parts:[['入口照片与校图','https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1']]},
+   {spot:'西门 · 校名墙',kind:'实拍',title:'西门 · 校名墙',what:'校徽与中英文金字从红砖墙面挑出。字形、纹样、花带深度和种植密度按照片近似。',parts:[['正面斜拍 · 北邮招生网','https://zsb.bupt.edu.cn/__local/D/86/FD/4E653D6374DC6409ACC6CDB3E24_7D030540_15B820.jpg']]},
+   {spot:'西门 · 出校侧',kind:'实拍',title:'西门 · 出校侧',what:'回望中央方柱，白色门架的长边沿着车道，镂空屏后的开口横向贯通。门槛、排水线和护栏依照片近似。',parts:[['校内视角 · 北邮招生网','https://zsb.bupt.edu.cn/__local/F/E0/39/D843FDBBEA69A377C7FBB621117_3E213F3E_A4F4B.png']]},
+   {spot:'西门',kind:'实拍',title:'沙河西门',what:'由南丰路向东看，校名在右侧红砖墙，中央是较低的两行两列方码柱。镂空屏风顺着车道展开，图案不编码。道路标线与花带保留照片中的场景，不表示现在的通行安排。',parts:[['校方西门实拍','https://zsb.bupt.edu.cn/info/1044/1700.htm']]},
+   {spot:'东湖岸边',kind:'沿岸实拍',title:'东侧湖岸 · 圆木护岸与低扇喷泉',what:'对照校方视频里的木桩、小段栏杆和两处低扇喷泉。具体护岸长度、装置坐标和没入镜的岸段仍是近似。',parts:[['校方片 01:14',film+'#t=74.3'],['校园平面图',ss]]}
+  ],
+  haidian:[
+   {spot:'图书馆',kind:'实拍和线稿',title:'海淀图书馆',what:'沿金球下的七根不锈钢柱望向西立面。入口有方柱和平雨棚，后面是四排白格窗；雕塑弧线和未见的背面不是实测。',parts:[['校方实景',vi(1061)],['校友会 · 七根长柱的含义','https://xyh.bupt.edu.cn/__local/D/9A/2C/9B7B65BB12868D588D52C43183D_8EABFC97_1182555.pdf#page=2'],['校方建筑线稿','https://vi.bupt.edu.cn/info/1092/1036.htm']]},
+   {spot:'摩斯码路',kind:'铺装与景观',title:'从摩斯码路到校训石',what:'站在校训石前回望西门，灰白方砖上先是四点，再是三道黑色长条。松树下有翼形灯和蓝牌。点划间距、灯间距与树种分布不是测绘数据。',parts:[['松树和铺装',vi(1060)],['招生网 · 路边蓝牌','https://zsb.bupt.edu.cn/info/1044/1695.htm'],['后勤部 · 校训石北侧树牌','https://hq.bupt.edu.cn/info/1009/1679.htm'],['西门广场实拍',vi(1062)]]},
+   {spot:'教二楼',kind:'2011 年旧照',title:'教二 · 灰蓝门墩与三色门带',what:'门顶的玻璃折出浅浅的脊线，两端各有深色门墩。三组玻璃门之间是窄柱。老照片不代表今天的外观，两翼和树位为示意。',parts:[['教二楼 · 旧照','https://yz.kaoyan.com/bupt/zixun/10/363285/index_3.html'],['现行校图','https://welcome.bupt.edu.cn/info/1003/1172.htm']]},
+   {spot:'教三楼',kind:'实拍对照',title:'教三 · 弧形窗带',what:'留意楼梯间的弧面、交替的窗带和墙身，顶端还压着一层钢架。校方照片是斜视角，入口和后侧开间无法据此完整确定。',parts:[['教三楼校方实拍',vi(1064)],['后勤部 · 一层北门','https://hq.bupt.edu.cn/info/1010/1137.htm']]},
+   {spot:'教四楼',kind:'实拍对照',title:'教四 · 坡顶与南门',what:'正面有浅色山墙、窄窗、红褐色的门厅和三扇玻璃门。入口两侧的停放车辆和铺装间距是近似。',parts:[['教四楼校方实拍',vi(1065)]]},
+   {spot:'公寓之间',kind:'生活区旧影 · 方圆两组',title:'公寓之间 · 一条砖路',what:'弯路旁是深色屏幕和蓝色支座，南北两栋楼的玻璃门相对。住区照片没有逐楼标号；圆拱立面按校图推定，学八层数仍待核对。',parts:[['招生办实拍','https://zsb.bupt.edu.cn/info/1044/1693.htm'],['2011 年楼群全景','https://yz.kaoyan.com/bupt/zixun/10/363285/index_9.html'],['旧迎新记录','https://www.sohu.com/a/169303786_317270']]},
+   {spot:'学三与学五',kind:'校园图和楼层记录',title:'学三与学五 · 两座高楼',what:'看两块草坪之间的楼高变化：学三、学五的洗衣设施都列到十五层，屋顶和窗格间距还没有尺寸依据。',parts:[['楼层依据','https://hq.bupt.edu.cn/info/1006/1106.htm'],['校图入口','https://welcome.bupt.edu.cn/info/1003/1172.htm'],['楼群照片','https://yz.kaoyan.com/bupt/zixun/10/363285/index_9.html']]},
+   {spot:'时光广场',kind:'方钟与石墙',title:'时光广场 · 百叶之间',what:'看菱形表盘和不锈钢格栅后的斜撑，再沿浅色石墙找右边带斜面的石座。钟面为静态示意，碑文未补写。',parts:[['广场实拍',vi(1068)],['方钟侧面与步道','https://news.bupt.edu.cn/info/1020/20019.htm'],['2011 年实照','https://yz.kaoyan.com/bupt/zixun/10/363285/index_17.html']]},
+   {spot:'学生活动中心',kind:'校方实拍',title:'学生活动中心 · 砖柱与坡顶',what:'照片可见深灰坡顶的薄檐、凸出砖柱和窗洞白框。金色竖排楼名在入口右侧，照片以外的两翼按近似体量补全。',parts:[['活动中心实拍',vi(1067)]]},
+   {spot:'科学会堂',kind:'校方实拍',title:'科学会堂 · 朱红门廊',what:'大白框沿门廊转入红色内壁，五组通高暗窗中间挑出三片灰蓝门檐。入口左侧的竖字和前方树影可与实拍对照。',parts:[['科学会堂实拍',vi(1066)]]},
+   {spot:'校史馆',kind:'实拍和线稿',title:'校史馆 · 不对称的入口',what:'校方线稿用来判断门在何处、立框怎样排列；开馆实拍用来判断冷灰墙面与入口玻璃的颜色。两翼长度是近似。',parts:[['校史馆线稿','https://vi.bupt.edu.cn/info/1092/1035.htm'],['开馆照片','https://peking.bjd.com.cn/content/s68c7868de4b02424b0c037ac.html']]},
+   {spot:'体育场',kind:'校方实拍',title:'海淀体育场',what:'以校方原片为准：橙红八道跑道、青绿外沿，西侧蓝白分段座位，中央一片白棚。原片不支持之前所说的蓝色直道。',parts:[['体育场校方实拍',vi(1070)],['西土城校区图','https://welcome.bupt.edu.cn/info/1003/1172.htm']]},
+   {spot:'西门',kind:'多角度实拍',title:'海淀西门',what:'用道路侧和校方照片检查门架、前后排柱、横梁、石质与斑马线；不要把校门建成单层牌坊。',parts:[['2025 年道路侧照片',cc('West_gate_of_BUPT_(20250305153111).jpg')],['校方西门实景',vi(1055)],['2026 年校方片 00:29',film+'#t=28.9']]},
+   {spot:'篮球场',kind:'场地与器材',title:'海淀 · 学生食堂以南',what:'蓝色球场和绿色球架参照北邮西土城路校区图集。北邮后勤部的通知将学生食堂标在篮球场北侧。场地数量、尺寸及划线是示意，未还原历次翻修后的全部分区。',parts:[['北邮视觉系统 · 篮球场','https://vi.bupt.edu.cn/info/1102/1069.htm'],['北邮后勤部 · 学生食堂方位','https://hq.bupt.edu.cn/info/1010/1353.htm']]},
+   {spot:'银杏小路',kind:'路线与季相',title:'海淀 · 学生食堂南侧',what:'探访者记载，向西穿过一片银杏小道便到学生食堂。依此在食堂与球场之间延续步道，树距、石材和落叶分布为美术推演。分清学生食堂、学苑风味餐厅与综合食堂，外墙颜色尚待近照。',parts:[['北京旅游网 · 银杏小道', 'https://www.visitbeijing.com.cn/article/47QmTfxXDNT'],['校友会 · 秋色', 'https://xyh.bupt.edu.cn/__local/1/EF/83/999791C5D252F1D48910720D343_44C22CFB_347900E.pdf#page=2'],['北邮后勤部 · 银杏落叶', 'https://hq.bupt.edu.cn/info/1009/1647.htm'],['海淀校区餐饮位置', 'https://guide.byrdocs.org/海淀校区/餐饮美食/']]},
+   {spot:'东门',kind:'历史与校方图',title:'海淀东门',what:'从杏坛路看，名墙和岗亭之间留空，铁栅向两侧延伸。对照 2022 年照片重画斜撑、窄带窗和路口短斑马线。未还原当时的临时帐篷。',parts:[['2022 年道路侧照片',cc('BUPT_East_Gate_(20220324134533).jpg')],['校方东门实景',vi(1056)],['东门与学二十九公寓的位置关系','https://guide.byrdocs.org/海淀校区/生活服务/']]}
+  ]
+ };
+ window.BuptStructureGuide=key;
+})();
