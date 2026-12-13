@@ -5,22 +5,17 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>北邮漫游 · Campus Atlas</title>
  <link rel="stylesheet" href="campus-score.css?v=campus-flow20">
- <link rel="stylesheet" href="style.css?v=campus-flow20">
+ <link rel="stylesheet" href="style.css?v=campus-quiet21c">
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="可交互校园三维场景，方向键或 WASD 移动"></canvas>
 <canvas id="vehicleLayer" aria-hidden="true" hidden></canvas>
 <header id="compass">
- <nav class="campuses bar" aria-label="校区">
-  <svg class="swallow" viewBox="0 0 36 28" aria-hidden="true" fill="currentColor"><path d="M1 4.2 12.4 7l5.5 6.5 5.7-6.4L35 3l-8 7.5-6.4 3.7-2.7 5.6-2.7-5.3-6.3-3.3Z"/><path d="m6.7 15.9 8.9 1.1 2.3 4.6 2.5-4.8 8.7-1.2-7.9 4.8L18 25l-3.1-4.4Z" opacity=".72"/></svg>
-  <button data-campus="shahe" aria-pressed="true">沙河</button>
-  <button data-campus="haidian" aria-pressed="false">海淀</button>
- </nav>
+ <div class="atlas-brand bar"><svg class="swallow" viewBox="0 0 36 28" aria-hidden="true" fill="currentColor"><path d="M1 4.2 12.4 7l5.5 6.5 5.7-6.4L35 3l-8 7.5-6.4 3.7-2.7 5.6-2.7-5.3-6.3-3.3Z"/><path d="m6.7 15.9 8.9 1.1 2.3 4.6 2.5-4.8 8.7-1.2-7.9 4.8L18 25l-3.1-4.4Z" opacity=".72"/></svg>
+  <span id="campusBadge">沙河</span>
+  <button id="modeMenu" type="button" aria-controls="journey" aria-expanded="false" hidden><span id="modeLabel">步行</span></button>
+ </div>
  <div class="explore bar" role="group" aria-label="探索">
-  <button id="showSpots" aria-controls="drawer" aria-expanded="false" aria-keyshortcuts="L" title="沿路地标 L">
-   <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="9.5" r="2.45"/><path d="M19.2 9.4c0 5.2-7.2 12-7.2 12s-7.2-6.8-7.2-12a7.2 7.2 0 1 1 14.4 0Z"/></svg>
-   地标
-  </button>
   <button id="showMap" aria-controls="mapBox" aria-expanded="false" aria-keyshortcuts="M" title="校园地图 M">
    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2.6 5.6 6.2-2.2L15.3 6l6.1-2.2v14.6l-6.1 2.1L8.8 18l-6.2 2.1ZM8.8 3.7v14M15.3 6v14.3"/></svg>
    地图
@@ -34,7 +29,7 @@
  <h1>北邮漫游</h1>
  <p id="subhead"></p>
 </section>
-<nav class="journey bar" aria-label="出行方式">
+<nav id="journey" class="journey bar" aria-label="出行方式">
  <button id="begin" aria-pressed="false" title="步行漫游 · WASD 或方向键">步行</button>
  <button id="ride" aria-keyshortcuts="B" aria-pressed="false" title="骑行或下车 B">骑行</button>
  <button id="drive" aria-keyshortcuts="C" title="开车或下车 C" aria-pressed="false">开车</button>
@@ -45,10 +40,17 @@
 </button>
 <aside id="mapBox" class="sheet" hidden aria-label="校园地图">
  <div class="sheetHead"><h2 id="headline"></h2><button data-close="mapBox" aria-label="关闭地图">×</button></div>
+ <nav class="campusSelect" aria-label="切换校区">
+  <button data-campus="shahe" aria-pressed="true">沙河</button>
+  <button data-campus="haidian" aria-pressed="false">海淀</button>
+ </nav>
  <canvas id="map" width="266" height="174" aria-label="校区地图，点击标记前往，键盘用户可选下方的地标列表"></canvas>
  <div class="mapLine"><span id="status" role="status"></span><span aria-label="上方为北">↑ N</span></div>
  <div class="mapTools">
-  <button id="listFromMap">地标列表</button><button id="overlook">鸟瞰</button><button id="reset">回到起点</button>
+  <button id="showSpots" aria-controls="drawer" aria-expanded="false" aria-keyshortcuts="L" title="沿路地标 L">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="9.5" r="2.45"/><path d="M19.2 9.4c0 5.2-7.2 12-7.2 12s-7.2-6.8-7.2-12a7.2 7.2 0 1 1 14.4 0Z"/></svg>
+   地标列表
+  </button><button id="overlook">鸟瞰</button><button id="reset">回到起点</button>
  </div>
 </aside>
 <aside id="drawer" class="sheet" hidden aria-label="沿路地标">
@@ -107,7 +109,7 @@
   <p>山地：T 进入沙河南门外的虚构「燕脊」。按 G 或点上方换线：主环走三连坡和倾斜弯墙；橙线飞台接泵道；青线窄栈桥接石径蛇弯。分岔后换线在下一个岔口生效。外线高速过白线会自然腾起，也可以提前按 F 提车。</p>
   <p>不打方向时按所选路线循线，A / D 随时自己选路。顺时针计时，X 回起点；偏离环线时 X 就近回路标，过起点再计时。T 或 Esc 返回原位。</p>
   <p>后空翻：骑行按 K 去沙河校外的虚构风野，再按 K 或点「后空翻」助跑起跳。起跳前可刹停，V 切换侧拍，落地后可重试。按 Esc 或「返回」回到原位。</p>
-  <p>M 地图，L 地标，H 隐藏界面，Esc 退出。</p>
+  <p>M 打开地图，L 打开地标，H 隐藏界面，Esc 退出。校区切换、鸟瞰和起点都在地图里；视角和回车道在「车辆选项」里。</p>
   <small id="eyebrow"></small><p id="intro"></p>
  </details>
 </aside>
@@ -135,14 +137,22 @@
  <div><strong id="driveNote" role="status">校园道路</strong><p>W/S 行驶 · A/D 转向 · 空格刹车 · R 后看</p></div>
  <button id="bikeBoost" hidden type="button" aria-pressed="false" aria-keyshortcuts="Shift" title="按住 Shift 直接向前冲刺，松开滑行">冲刺</button>
  <button id="bikeHop" hidden type="button" aria-keyshortcuts="F" title="骑到 7 km/h 时点按 F 跳跃">跳跃</button>
- <button id="bikeDrift" hidden type="button" aria-pressed="false" aria-keyshortcuts="J" title="12 km/h 以上转弯时按住 J，松开恢复抓地">漂移</button>
  <button id="bikeTrail" hidden type="button" aria-keyshortcuts="T" title="去沙河风野公园的燕脊环线 T">山地</button>
  <button id="bikeJump" hidden type="button" aria-keyshortcuts="K"></button>
  <button id="bikeReturn" hidden type="button" aria-keyshortcuts="Escape" title="结束练习，返回原来的骑行位置 Esc">返回</button>
- <button id="driveCamera" aria-label="切换到车内视角" aria-keyshortcuts="V" type="button">车内 V</button>
  <button id="driveBrake" aria-label="刹车" type="button">刹车</button>
+ <button id="vehicleTools" type="button" aria-controls="vehicleSheet" aria-expanded="false" title="视角、回车道和漂移">车辆选项</button>
+</section>
+<aside id="vehicleSheet" class="sheet" hidden aria-label="车辆选项">
+ <div class="sheetHead"><h2>车辆选项</h2><button type="button" aria-label="关闭车辆选项">×</button></div>
+ <div class="vehicleActions">
+  <button type="button" id="openFlipPark" title="去风野公园的空翻台 K">空翻台</button>
+ <button id="driveCamera" aria-label="切换到车内视角" aria-keyshortcuts="V" type="button">车内 V</button>
  <button id="driveRoad" aria-label="回到道路" aria-keyshortcuts="X" title="回到车道 X" type="button">回车道</button>
-</section><div id="driveHood" class="drive-hood" aria-hidden="true" hidden></div><div id="waypoints" aria-hidden="true"></div>
+ <button id="bikeDrift" hidden type="button" aria-pressed="false" aria-keyshortcuts="J" title="12 km/h 以上转弯时按住 J，松开恢复抓地">漂移</button>
+ </div>
+</aside>
+<div id="driveHood" class="drive-hood" aria-hidden="true" hidden></div><div id="waypoints" aria-hidden="true"></div>
 <section id="local" hidden>
  <details id="nearDetails"><summary><strong id="nearName"></strong></summary>
   <p id="nearText"></p><a id="nearSource" target="_blank" rel="noopener" hidden>地标资料 ↗</a>
@@ -177,5 +187,5 @@
 <script src="windfield-trail.js?v=campus-flow20"></script>
 <script src="shahe-wind-park.js?v=campus-flow20"></script>
 <script src="atlas.js?v=campus-flow20"></script>
-<script src="atlas-interface.js?v=campus-flow20"></script>
+<script src="atlas-interface.js?v=campus-quiet21c"></script>
 </body></html>

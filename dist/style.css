@@ -265,23 +265,6 @@ body::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.11
  .drive-hud button{padding:0 4px}
  .drive-speed{min-width:0}
 }
-@media(max-width:720px),(pointer:coarse),(max-height:565px){
- #bikeDrift,#bikeJump,#bikeReturn,#bikeTrail{min-width:0;padding-inline:5px}
- .drive-hud:has(#bikeJump:not([hidden])){grid-template-columns:repeat(2,70px)}
- .drive-hud:has(#bikeTrail:not([hidden])) #driveRoad{grid-column:1/-1}
-}
-@media(max-height:565px) and (min-width:496px){
- .drive-hud:has(#bikeTrail:not([hidden])){grid-template-columns:repeat(3,62px)}
- .drive-hud:has(#bikeTrail:not([hidden])) #driveRoad{grid-column:auto}
- .drive-hud:has(#bikeTrail:not([hidden])) .drive-speed{grid-row:span 2;align-content:center}
- .drive-hud:has(#bikeTrail:not([hidden])) #driveCamera{grid-row:3;grid-column:1 / span 2}
-}
-@media(max-width:360px){
- .drive-hud:has(#bikeJump:not([hidden])){grid-template-columns:repeat(2,61px)}
-}
-@media(max-width:296px){
- .drive-hud:has(#bikeJump:not([hidden])){grid-template-columns:repeat(2,55px)}
-}
 /* The left thumb powers the bike; jump and slide live under the right thumb.
    The brake and view remain reachable and independent of both. */
 #bikeHop,#bikeBoost,#mobileBoost{touch-action:none;white-space:nowrap}
@@ -317,36 +300,6 @@ body:has(#mobile:not([hidden])) #bikeBoost{display:none}
 }
 @media(max-width:348px){
  #ridgeMap,#ridgeMood svg{display:none}
-}
-@media(max-width:720px),(pointer:coarse),(max-height:565px){
- .drive-hud:has(#bikeHop:not([hidden])){
-  grid-template-areas:"speed boost" "trail flip" "view road" "brake brake" "hop drift";
- }
- body:has(#mobile:not([hidden])) .drive-hud:has(#bikeHop:not([hidden])){
-  grid-template-areas:"speed view" "trail flip" "brake road" "hop drift";
- }
- .drive-hud:has(#bikeHop:not([hidden])) .drive-speed{grid-area:speed;min-width:0;align-content:center;justify-content:center}
- .drive-hud:has(#bikeHop:not([hidden])) #driveCamera{grid-area:view}
- .drive-hud:has(#bikeHop:not([hidden])) #driveBrake{grid-area:brake}
- .drive-hud:has(#bikeHop:not([hidden])) #driveRoad{grid-area:road}
- #bikeBoost{grid-area:boost}
- #bikeHop{grid-area:hop}
- #bikeDrift{grid-area:drift}
- #bikeTrail{grid-area:trail}
- .drive-hud:has(#bikeHop:not([hidden])) #bikeJump{grid-area:flip}
- #bikeHop,#bikeBoost{min-width:0;padding-inline:5px}
- .drive-hud:has(#bikeHop:not([hidden])) #driveNote{max-width:min(calc(100vw - 20px),174px);text-align:right}
-}
-@media(max-height:565px) and (min-width:496px){
- .drive-hud:has(#bikeHop:not([hidden])){
-  grid-template-areas:"speed view road" "boost trail flip" "brake hop drift"
- }
- body:has(#mobile:not([hidden])) .drive-hud:has(#bikeHop:not([hidden])){
-  grid-template-areas:"speed speed view" "trail flip road" "brake hop drift"
- }
-}
-@media(max-height:565px) and (min-width:605px) and (max-width:692px){
- .drive-hud:has(#bikeHop:not([hidden])){bottom:calc(var(--bottom) + 56px)}
 }
 body:has(.sheet:not([hidden])) :is(#local,.hero,.life-hud,#streetBack){visibility:hidden}
 @media(max-width:990px),(pointer:coarse),(max-height:565px){
@@ -451,3 +404,139 @@ dialog small{display:block;letter-spacing:.08em;color:var(--gold)}
 }
 @media(pointer:coarse){#enterFilm kbd{display:none}}
 @media(prefers-reduced-motion:reduce){#leaveFilm,body[data-bike-camera] :is(.bar,.drive-hud,#mobile){transition:none!important}}
+
+/* Quiet HUD: map and settings share an edge; the ride owns the frame. */
+:root{
+ --hud-ink:#fff9ea;
+ --hud-bg:#192722e8;
+ --hud-border:#fff1d537;
+ --hud-accent:#f8dda7;
+}
+#compass .bar,body[data-travel-mode]:not([data-travel-mode=ready]) .journey{
+ color:var(--hud-ink);background:var(--hud-bg);
+ border:1px solid var(--hud-border);border-radius:12px;
+ box-shadow:0 4px 14px #0b1b1533;backdrop-filter:none;
+}
+#compass .bar{padding:3px;gap:2px}
+#compass .bar button{min-height:40px;padding-inline:10px;letter-spacing:.01em;border-radius:8px}
+#compass .bar button:is(:hover,[aria-expanded=true]){color:var(--hud-ink);background:#fff5db20}
+#compass .swallow{display:block;width:20px;height:18px;color:var(--hud-accent);margin:0 4px 0 7px;flex:none}
+#campusBadge{font-size:14px;white-space:nowrap;padding-inline:1px 8px;line-height:40px}
+#modeMenu{border-left:1px solid var(--hud-border)}
+#modeMenu::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.7}
+#compass .explore #moreBtn{width:42px;padding:0}
+#compass .explore svg{width:17px;height:17px}
+body[data-travel-mode]:not([data-travel-mode=ready]) .journey{
+ left:var(--left);top:calc(var(--top) + 55px);bottom:auto;transform:none;
+ gap:2px;z-index:14;visibility:visible;
+}
+body[data-travel-mode]:not([data-travel-mode=ready]) .journey button{min-width:73px;min-height:42px;font-size:14px;border-radius:8px}
+body[data-travel-mode]:not([data-travel-mode=ready]) .journey button[aria-pressed=true]{background:#f6deb0;color:#213329}
+@media(hover:hover){
+ body[data-travel-mode]:not([data-travel-mode=ready]) .journey button:not([aria-pressed=true]):hover{background:#fff5db20}
+}
+.campusSelect{display:flex;gap:5px;margin:0 0 10px}
+.campusSelect button{flex:1;min-height:38px;background:#ebede5;border-radius:8px;color:#31473c;font-size:14px}
+.campusSelect button[aria-pressed=true]{background:var(--pine);color:#fffaf0}
+.mapTools button,.vehicleActions button{min-width:0}
+.mapTools #showSpots{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.mapTools #showSpots svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75}
+body[data-travel-mode]:not([data-travel-mode=ready]) #waypoints,
+body:is([data-travel-mode=ride],[data-travel-mode=drive]) #local{display:none}
+body[data-travel-mode=walk] #local{
+ top:auto;bottom:var(--bottom);left:auto;right:var(--right);
+ max-width:min(290px,calc(100vw - var(--left) - var(--right)))
+}
+#nearDetails{background:var(--hud-bg);border-radius:10px}
+#nearDetails summary{min-height:40px;padding:0 12px}
+#streetBack{top:calc(var(--top) + 55px)}
+#ridge{
+ border:1px solid var(--hud-border);background:var(--hud-bg);
+ padding:3px 4px 3px 10px;border-radius:12px;
+ gap:8px;max-width:calc(100vw - var(--left) - var(--right));z-index:9
+}
+#ridgeMap,#ridgeTitle{display:none}
+#ridgeTime{min-width:0;font-size:13px}
+#ridgeLine,#ridgeMood{min-height:36px;border-radius:8px}
+#ridgeMood{padding-inline:7px}
+#ridgeMood svg{width:15px;height:15px}
+#ridge[data-line] #ridgeTime:before{content:"燕脊 · ";color:var(--hud-ink)}
+#driveHUD{
+ --pad:4px;display:flex;align-items:center;gap:3px;right:var(--right);top:auto;
+ bottom:var(--bottom);padding:var(--pad);border-radius:13px;
+ background:var(--hud-bg);border:1px solid var(--hud-border);
+}
+#driveHUD .drive-speed{min-width:64px;padding:4px 7px}
+#driveHUD button{font-size:13px;min-height:40px;border-radius:9px;padding-inline:9px;letter-spacing:0}
+#driveHUD button::after{display:none}
+#driveHUD #bikeHop:not(:is([data-phase=land],[data-phase=rest])){background:#fff5db1d}
+#driveHUD #bikeHop:is([data-phase=load],[data-phase=air]){background:var(--hud-accent);color:#24352c}
+#driveHUD #bikeTrail{background:none;color:#fbebca}
+#vehicleTools{color:#eee8d8}
+#vehicleSheet{top:auto;bottom:calc(var(--bottom) + 58px);z-index:12;width:min(308px,calc(100vw - var(--left) - var(--right)))}
+.vehicleActions{display:grid;grid-template-columns:1fr;gap:6px}
+.vehicleActions button{min-height:43px;background:#e8eae1;border-radius:8px;font-size:14px;padding-inline:12px;text-align:left}
+.vehicleActions #bikeDrift{background:#e8eae1;color:inherit}
+.vehicleActions #bikeDrift::after{display:none}
+.vehicleActions #bikeDrift[aria-pressed=true]{background:var(--pine);color:#fff9eb}
+#driveHUD>div:nth-child(2){position:absolute;bottom:100%;right:0;top:auto;width:100%}
+#driveNote{
+ bottom:6px;max-width:min(320px,82vw);padding:6px 10px;
+ white-space:normal;text-align:right;line-height:1.3;text-wrap:pretty
+}
+body:has(#vehicleSheet:not([hidden])) #driveNote{visibility:hidden}
+#leaveFilm{opacity:1;border:1px solid var(--hud-border);background:var(--hud-bg);width:39px;min-height:39px}
+@media(pointer:fine) and (min-width:761px){
+ #driveHUD #driveBrake{display:none}
+}
+@media(max-width:819px){
+ #ridge{top:calc(var(--top) + 53px);left:var(--left);transform:none}
+ body:has(#journey:not([hidden])) #ridge{visibility:hidden}
+}
+@media(max-width:580px){
+ #compass .swallow{width:17px;margin-left:5px}
+ #compass .bar button{padding-inline:8px}
+ #driveHUD button{padding-inline:7px;font-size:12px}
+ #driveHUD .drive-speed{min-width:50px;padding-inline:4px}
+ #driveHUD .drive-speed output{font-size:21px}
+ #driveHUD #driveNote{max-width:min(220px,82vw)}
+}
+@media(pointer:coarse){
+ #compass .bar button,#driveHUD button{min-height:44px}
+ #mobile{bottom:var(--bottom);left:var(--left)}
+ #mobile button{width:44px;height:44px;border:1px solid var(--hud-border);background:var(--hud-bg)}
+ #mobile button:active{background:var(--paper);color:var(--pine)}
+ .hero p{max-width:none}
+ #driveHUD{display:grid;grid-template-columns:repeat(2,minmax(50px,auto));max-width:calc(100vw - var(--left) - var(--right) - 142px)}
+ #driveHUD #driveNote{max-width:min(215px,82vw)}
+ #vehicleSheet{bottom:calc(var(--bottom) + 160px);max-height:calc(100dvh - var(--bottom) - 167px)}
+ #ridge{top:calc(var(--top) + 56px)}
+}
+@media(max-height:449px) and (min-width:417px){
+ #mapBox .campusSelect{grid-column:1/-1;margin:0 0 5px}
+ #mapBox .campusSelect button{min-height:30px}
+ #mapBox #map,#mapBox .mapTools{grid-row:3}
+ #mapBox .mapLine{grid-row:4}
+ #mapBox{--chart-width:clamp(118px,(100dvh - var(--top) - var(--bottom) - 165px) * 1.527,316px)}
+}
+@media(pointer:coarse) and (max-height:449px){
+ #vehicleSheet{bottom:calc(var(--bottom) + 112px);max-height:calc(100dvh - var(--bottom) - 120px)}
+ #driveHUD{grid-template-columns:repeat(3,minmax(45px,auto))}
+}
+@media(max-width:315px) and (pointer:coarse){
+ #mobile button{width:40px;height:42px}
+ #driveHUD{max-width:calc(100vw - var(--left) - var(--right) - 126px)}
+}
+#driveHUD #bikeJump[data-phase=""],#openFlipPark{display:none}
+body:has(#bikeJump[data-phase=""]:not([hidden])) #openFlipPark{display:block}
+@media(max-width:560px) and (pointer:fine){
+ #driveHUD{display:grid;grid-template-columns:repeat(3,minmax(43px,auto))}
+ #vehicleSheet{bottom:calc(var(--bottom) + 108px);max-height:calc(100dvh - var(--top) - var(--bottom) - 118px)}
+}
+/* Stop the earlier six-button grid from leaving empty rows in the new dock. */
+#driveHUD{grid-template-areas:none;grid-template-rows:none}
+#driveHUD > :is(.drive-speed,button){grid-area:auto}
+@media(pointer:coarse) and (min-width:345px){
+ #driveHUD{grid-template-columns:repeat(3,minmax(42px,auto))}
+ #vehicleSheet{bottom:calc(var(--bottom) + 108px);max-height:calc(100dvh - var(--top) - var(--bottom) - 116px)}
+}
