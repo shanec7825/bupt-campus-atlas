@@ -182,7 +182,7 @@ body::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.11
  #local{max-width:min(41vw,283px);bottom:calc(var(--bottom) + 69px)}
  .hero{padding-bottom:calc(var(--bottom) + 78px)}
 }
-@media(min-width:991px) and (max-width:1430px){
+@media(min-width:991px) and (max-width:1850px){
  body[data-bike-camera]:not([data-bike-camera=""]) .drive-hud{bottom:calc(var(--bottom) + 67px)}
 }
 @media(max-width:720px),(pointer:coarse){
@@ -281,6 +281,72 @@ body::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.11
 }
 @media(max-width:296px){
  .drive-hud:has(#bikeJump:not([hidden])){grid-template-columns:repeat(2,55px)}
+}
+/* The left thumb powers the bike; jump and slide live under the right thumb.
+   The brake and view remain reachable and independent of both. */
+#bikeHop,#bikeBoost,#mobileBoost{touch-action:none;white-space:nowrap}
+#bikeHop,#bikeBoost{background:#ddf3dc14;color:#fff1d1}
+#bikeBoost[aria-pressed=true],#mobile #mobileBoost[aria-pressed=true],#bikeHop:is([data-phase=load],[data-phase=air]){
+ background:#f8dda7;color:#173530
+}
+#bikeHop:is([data-phase=land],[data-phase=rest]){color:#d1d6ca;background:transparent}
+#mobile #mobileBoost{position:absolute;right:0;top:0;font-size:12px;color:#ffe6b3}
+body:has(#mobile:not([hidden])) #bikeBoost{display:none}
+#ridgeLine{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;
+ border-radius:11px;padding:0 10px;font-size:12px;white-space:nowrap;color:#fff1d9;background:#ffffff14
+}
+#ridge[data-line="1"] #ridgeLine{background:#e6754c38;color:#ffc3a0}
+#ridge[data-line="2"] #ridgeLine{background:#4fcdb838;color:#b5f0e1}
+#ridgeMap path[fill=none]{transition:opacity .16s ease}
+#ridge:not([data-line="1"]) #ridgeClay,#ridge:not([data-line="2"]) #ridgeCedar{opacity:.48}
+#ridge[data-line="1"] #ridgeClay,#ridge[data-line="2"] #ridgeCedar{stroke-width:5}
+@media(pointer:fine) and (min-width:721px) and (min-height:566px){
+ #bikeBoost::after,#bikeHop::after,#ridgeLine::after{opacity:.8;font:520 11px/1 system-ui}
+ #bikeBoost::after{content:"Shift"}
+ #bikeHop::after{content:"F"}
+ #ridgeLine::after{content:"G"}
+}
+@media(max-width:835px) and (min-width:751px){
+ #ridge{top:calc(var(--top) + 54px)}
+}
+@media(max-width:405px){
+ #ridge{gap:6px}
+ #ridgeMood,#ridgeLine{padding-inline:8px}
+ #ridgeMap{width:45px}
+}
+@media(max-width:348px){
+ #ridgeMap,#ridgeMood svg{display:none}
+}
+@media(max-width:720px),(pointer:coarse),(max-height:565px){
+ .drive-hud:has(#bikeHop:not([hidden])){
+  grid-template-areas:"speed boost" "trail flip" "view road" "brake brake" "hop drift";
+ }
+ body:has(#mobile:not([hidden])) .drive-hud:has(#bikeHop:not([hidden])){
+  grid-template-areas:"speed view" "trail flip" "brake road" "hop drift";
+ }
+ .drive-hud:has(#bikeHop:not([hidden])) .drive-speed{grid-area:speed;min-width:0;align-content:center;justify-content:center}
+ .drive-hud:has(#bikeHop:not([hidden])) #driveCamera{grid-area:view}
+ .drive-hud:has(#bikeHop:not([hidden])) #driveBrake{grid-area:brake}
+ .drive-hud:has(#bikeHop:not([hidden])) #driveRoad{grid-area:road}
+ #bikeBoost{grid-area:boost}
+ #bikeHop{grid-area:hop}
+ #bikeDrift{grid-area:drift}
+ #bikeTrail{grid-area:trail}
+ .drive-hud:has(#bikeHop:not([hidden])) #bikeJump{grid-area:flip}
+ #bikeHop,#bikeBoost{min-width:0;padding-inline:5px}
+ .drive-hud:has(#bikeHop:not([hidden])) #driveNote{max-width:min(calc(100vw - 20px),174px);text-align:right}
+}
+@media(max-height:565px) and (min-width:496px){
+ .drive-hud:has(#bikeHop:not([hidden])){
+  grid-template-areas:"speed view road" "boost trail flip" "brake hop drift"
+ }
+ body:has(#mobile:not([hidden])) .drive-hud:has(#bikeHop:not([hidden])){
+  grid-template-areas:"speed speed view" "trail flip road" "brake hop drift"
+ }
+}
+@media(max-height:565px) and (min-width:605px) and (max-width:692px){
+ .drive-hud:has(#bikeHop:not([hidden])){bottom:calc(var(--bottom) + 56px)}
 }
 body:has(.sheet:not([hidden])) :is(#local,.hero,.life-hud,#streetBack){visibility:hidden}
 @media(max-width:990px),(pointer:coarse),(max-height:565px){

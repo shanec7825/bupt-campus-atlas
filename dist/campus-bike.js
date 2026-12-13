@@ -97,7 +97,8 @@ function create(terrain,renderer){
   function spawn(x,z,a){
    const s={x,z,ground:0,yaw:wrap(a),speed:0,turn:0,steer:0,roll:0,nod:0,crank:2.94,chain:0,spin:0,cadence:0,effort:0,
     rough:0,dist:0,foot:1,braking:false,blocked:false,yielding:false,reason:'',delay:0,surface:floor(net,x,z),
-    skid:0,rearSpin:0,trace:[],tick:0,practice:null,race:null};
+    skid:0,rearSpin:0,trace:[],tick:0,practice:null,race:null,
+    hop:null,hopCooldown:0,hopHintTime:0,hopBrake:0,hopHeld:false,lastHop:0};
    contact(s,net);return s;
   }
   if(fit(x,z,yaw))return spawn(x,z,yaw);
@@ -114,8 +115,7 @@ function create(terrain,renderer){
   const q=terrain?.park?.(net,open,x,z,yaw);
   return q&&fit(q.x,q.z,q.yaw)?spawn(q.x,q.z,q.yaw):null;
  }
- // Optional Windfield line. Only an installed Shahe park can supply a
- // take-off: there is no generic launch key on streets or over barriers.
+ // Only the dedicated Windfield line permits a guided backflip.
  function runway(net,open,line,from=0){
   const end=line.run+line.speed*line.flight+line.exit;
   for(let d=from;d<end+.09;d+=.09){
@@ -219,19 +219,23 @@ function create(terrain,renderer){
   const a=net.terrain?.windPark?.trail?.start;
   if(!a||collision(net,open,a.x,a.z,a.yaw))return null;
   const b=board(net,open,a.x,a.z,a.yaw);
-  b.race={laps:0,best:0,last:0,clock:0,sector:0,live:true,prev:0,assist:1,notify:0};
+  b.race={laps:0,best:0,last:0,clock:0,sector:0,live:true,prev:0,assist:1,notify:0,
+   next:0,line:0,safe:0,recovered:false};
   return b;
  }
  function checkpoint(r,t,q,h,v){
   r.notify=max(0,r.notify-h);
-  if(!q?.inside){r.live=false;r.sector=0;r.prev=null;return}
+  if(!q?.inside){r.live=false;r.sector=0;r.prev=null;r.recovered=false;return}
   const s=q.s;
+  if(s<1||s>t.length-1)r.safe=0;
+  else if(q.bend&&q.t>119&&q.t<121)r.safe=q.south?t.half+120:120;
+  else if(q.south&&q.t<1)r.safe=t.half;
   if(r.live&&(r.clock>0||v>.1))r.clock+=h;
   if(r.prev!==null&&r.prev>t.length-2&&s<2&&v>0){
    if(r.live&&r.sector===3){
     r.last=r.clock;r.laps++;r.best=r.best?min(r.last,r.best):r.last;r.notify=3;
    }
-   r.live=true;r.sector=0;r.clock=0;
+   r.live=true;r.sector=0;r.clock=0;r.recovered=false;
   }
   if(r.prev!==null&&r.prev<2&&s>t.length-2){r.live=false;r.sector=0}
   if(r.live&&r.sector<3&&s>=(r.sector+1)*t.length/4&&s<(r.sector+1)*t.length/4+2)r.sector++;
@@ -243,12 +247,106 @@ function create(terrain,renderer){
   if(!s.trace.length&&abs(s.skid)<.105)return;
   s.tick+=h;
   while(s.trace.length&&(s.tick-s.trace[0].t>FADE||s.dist-s.trace[0].d>2.86))s.trace.shift();
-  if(abs(s.skid)<.105||s.speed<2.2)return;
+  if(s.hop?.phase==='air'||abs(s.skid)<.105||s.speed<2.2)return;
   const last=s.trace.at(-1);
   if(last&&s.dist-last.d<.135)return;
   const x=s.x-AX*sin(s.yaw),z=s.z+AX*cos(s.yaw);
   if(s.trace.length>=TRACE)s.trace.shift();
   s.trace.push({x,z,y:GROUND+height(net,x,z)+.012,t:s.tick,d:s.dist,skid:s.skid,yaw:s.yaw});
+ }
+
+ // F is a normal bunny hop, never an alternative collision layer. Test
+ // the whole launch-to-landing corridor at the current velocity and
+ // continue sweeping each physics slice in case a pedestrian moves in.
+ function safeJump(b,net,open,speed,vy,wide){
+  const d=speed*(vy/4.905+(wide?.31:.075))+.29;
+  for(let i=0;i<=Math.ceil(d/.20);i++){
+   const u=min(i*.2,d),x=b.x+sin(b.yaw)*u,z=b.z-cos(b.yaw)*u;
+   if(collision(net,open,x,z,b.yaw,.35))return false;
+  }
+  return true;
+ }
+ function hint(s,msg){
+  s.hopHint=msg;s.hopHintTime=.78;
+ }
+ function pushOff(s,net,open,strip,auto,launch){
+  const park=!!net.terrain?.windPark&&s.z>254;
+  const jumpLine=strip?.lane===1&&!strip.south&&strip.inside&&strip.t>=24&&strip.t<31.47;
+  const vel=jumpLine?(auto?3.36:4.08):park?(strip?.inside?3.44:3.13):2.32;
+  if(s.speed<1.92||s.yielding||s.blocked||s.braking||abs(s.skid)>.097||abs(s.roll)>.41||abs(s.turn)>.74){
+   if(!auto)hint(s,s.speed<1.92?'先向前骑到 7 km/h':'先稳住车身');
+   return false;
+  }
+  if(!safeJump(s,net,open,s.speed,vel,park)){
+   if(!auto)hint(s,'落点有阻挡');
+   return false;
+  }
+  const h=s.hop={phase:'load',time:0,compress:0,turn:0,lift:0,tuck:0,auto,kicker:jumpLine};
+  if(launch){
+   h.phase='air';h.world=s.ground;h.start=s.dist;
+   // Use vertical velocity in world metres/s, not a fixed-duration
+   // screen-space animation. An uphill landing happens sooner.
+   h.vy=vel+clamp(s.speed*sin(s.grade),-.68,.88);
+   h.initial=h.vy;h.spin=s.speed/R;h.incline=s.grade;
+   s.foot=0;s.cadence=0;s.skid=0;s.hopHintTime=0;
+  }
+  return true;
+ }
+ function fly(s,net,open,trail,input,h){
+  const jump=s.hop;
+  const d=s.speed*h;
+  const x=s.x+d*sin(s.yaw),z=s.z-d*cos(s.yaw);
+  const hit=collision(net,open,x,z,s.yaw,max(.18,abs(s.roll)));
+  if(hit){
+   s.blocked=true;s.reason=hit;s.yielding=hit==='yield';s.speed=0;jump.hit=hit;
+  }else if(!jump.hit){
+   s.x=x;s.z=z;s.dist+=d;
+  }
+  if(jump.hit){s.reason=jump.hit;s.blocked=true;s.yielding=jump.hit==='yield'}
+  if(input.brake||input.reverse)jump.brake=true;
+  s.braking=!!(jump.brake||jump.hit);
+  s.steer=ease(s.steer,0,9,h);s.turn=ease(s.turn,0,8,h);
+  s.roll=ease(s.roll,(Number(!!input.right)-Number(!!input.left))*.13,5,h);
+  s.nod=ease(s.nod,0,9,h);
+  s.rough=ease(s.rough,0,18,h);s.effort=ease(s.effort,0,8,h);
+  s.spin=wrap(s.spin-jump.spin*h);s.rearSpin=s.spin;
+  s.foot=0;contact(s,net);
+  jump.time+=h;jump.world+=(jump.vy-4.905*h)*h;jump.vy-=9.81*h;
+  jump.lift=max(0,jump.world-s.ground);
+  if(jump.lift<=0){
+   jump.phase='land';jump.time=0;jump.turn=jump.tuck=0;
+   jump.distance=s.dist-jump.start;
+   s.lastHop=jump.distance;s.hopCooldown=.39;
+   if(jump.brake)s.hopBrake=.16;
+   if(!jump.hit)hint(s,(jump.kicker?'飞台落地 · ':'着地 · ')+jump.distance.toFixed(1)+' m');
+  }else{
+   const u=clamp(jump.time*4.905/jump.initial,0,1);
+   const weight=smooth(jump.lift/.16);
+   jump.turn=weight*clamp(jump.incline*.28+.21*cos(PI*u)-s.grade,-.45,.45);
+   jump.tuck=.77*weight*smooth(jump.time/.14);
+  }
+  trace(s,net,h);
+  if(s.race)checkpoint(s.race,trail,trail.sample(s.x,s.z),h,s.speed);
+ }
+ // The next choice is committed only at a fork. Natural manual entry is
+ // recognised too. No snapping between lanes or teleporting across trees.
+ function routeLine(s,net){
+  if(!s?.race)return;
+  const t=net.terrain?.windPark?.trail;if(!t)return;
+  const r=s.race,a=t.sample(s.x,s.z);
+  r.next=(r.next+1)%t.lines.length;
+  if(a&&(a.t<5||a.t>=86))r.line=r.next;
+  hint(s,(r.line===r.next?'当前 · ':'下个岔口 · ')+t.lines[r.next]);
+ }
+ function recover(s,net,open){
+  const t=net.terrain?.windPark?.trail;
+  if(!t||!s?.race)return null;
+  const d=s.race.safe||0,p=t.at(d);
+  if(collision(net,open,p.x,p.z,p.yaw))return null;
+  const b=board(net,open,p.x,p.z,p.yaw);
+  b.race={...s.race,live:false,sector:0,clock:0,prev:d,notify:0,assist:1,recovered:true};
+  hint(b,'已回路标 · 过起点再计时');
+  return b;
  }
  function step(prev,net,open,input,elapsed){
   const s={...prev},dt=clamp(elapsed,0,.15),n=max(1,Math.ceil(dt*90)),h=dt/n;
@@ -257,39 +355,64 @@ function create(terrain,renderer){
   s.trace=(prev.trace||[]).slice();s.skid=prev.skid||0;s.tick=prev.tick||0;
   // Cruise is speed hold, not autopilot. It follows the steered bicycle,
   // still has to yield and can never raise the current surface limit.
-  const motor=!!(input.forward||input.cruise)&&!input.reverse,back=!!input.reverse&&!input.forward;
-  const steer=Number(!!input.right)-Number(!!input.left),stop=input.brake||(input.forward&&input.reverse);
+  const forward=!!(input.forward||input.fast),motor=!!(forward||input.cruise)&&!input.reverse,back=!!input.reverse&&!forward;
+  const steer=Number(!!input.right)-Number(!!input.left),stop=input.brake||(forward&&input.reverse);
   const trail=net.terrain?.windPark?.trail;
+  if(prev.hop)s.hop={...prev.hop};
+  const request=!!input.hop&&!prev.hopHeld;s.hopHeld=!!input.hop;
   if(prev.race)s.race=trail?{...prev.race}:null;
   s.blocked=false;s.reason='';s.yielding=false;s.fast=!!(input.fast&&motor&&!stop);
   for(let i=0;i<n;i++){
    const strip=trail?.sample(s.x,s.z),mtb=!!strip?.inside;
+   s.hopCooldown=max(0,(s.hopCooldown||0)-h);s.hopHintTime=max(0,(s.hopHintTime||0)-h);
+   s.hopBrake=max(0,(s.hopBrake||0)-h);
+   if(s.hop?.phase==='land'){
+    s.hop.time+=h;s.hop.compress=.88*sin(PI*min(1,s.hop.time/.236))**2;
+    if(s.hop.time>.236)s.hop=null;
+   }
+   if(s.hop?.phase==='load'){
+    s.hop.time+=h;s.hop.compress=.85*sin(PI*min(1,s.hop.time/.11))**2;
+    if(stop||back)s.hop=null;
+    else if(s.hop.time>=.11&&!pushOff(s,net,open,strip,false,true))s.hop=null;
+   }
+   if(!s.hop&&!s.hopCooldown&&!back&&!stop){
+    const lip=mtb&&strip.lane===1&&!strip.south&&strip.t>=29.84&&strip.t<=30.55&&
+     strip.across<1.38&&s.speed>7.2&&abs(wrap(s.yaw-PI*.5))<.14;
+    if(request&&i===0)pushOff(s,net,open,strip,false,lip);
+    else if(lip)pushOff(s,net,open,strip,true,true);
+   }
+   if(s.hop?.phase==='air'){fly(s,net,open,trail,input,h);continue}
    const surface=mtb?'track':floor(net,s.x,s.z),road=mtb?RIDGE:ROAD[surface]||ROAD.road;
-   const limit=input.cruise&&!input.forward?min(input.cruise,road[0]):road[input.fast?1:0],grip=surface==='grass'?.7:1;
+   const limit=input.cruise&&!forward?min(input.cruise,road[0]):road[input.fast?1:0],grip=surface==='grass'?.7:1;
    const old=s.speed,v=abs(old);
-   const angleLimit=mtb?.632/(1+.055*v*v):.649/(1+.115*v*v);
+   const sideLane=mtb&&!strip.bend&&(strip.lane||s.race?.line);
+   const angleLimit=sideLane?.716/(1+.041*v*v):mtb?.632/(1+.055*v*v):.649/(1+.115*v*v);
    let command=steer;
    if(s.race){
     const free=!mtb||steer||back||old<0;
     if(free)s.race.assist=0;
     else{
-     const look=clamp(2.4+.287*v,2.6,6.46),ahead=trail.at(strip.s+look);
+     const r=s.race;
+     if(strip.bend||strip.t<1)r.line=r.next;
+     else if(strip.t>14&&strip.t<65&&strip.across<.59&&r.assist<.48)r.line=strip.lane;
+     const look=sideLane?clamp(1.74+.183*v,2.3,4.22):clamp(2.4+.287*v,2.6,6.46);
+     const ahead=trail.guide(strip.s+look,r.line);
      const bearing=wrap(atan2(ahead.x-s.x,s.z-ahead.z)-(s.yaw-s.skid));
      // Pure pursuit with a soft catch. A rider turning off the trail
      // (or going the other way) gets full, unassisted steering.
-     const aligned=abs(wrap(trail.at(strip.s).yaw-s.yaw+s.skid))<.76;
+     const aligned=abs(wrap(trail.guide(strip.s,r.line).yaw-s.yaw+s.skid))<.76;
      s.race.assist=aligned?min(1,s.race.assist+3*h):0;
      const turn=Math.atan(4*AX*sin(bearing)/look)/(1+.78*abs(s.skid));
      command=clamp(turn/angleLimit,-1,1)*s.race.assist;
     }
    }
-   s.turn=ease(s.turn,command,command?mtb?10.5:6.7:9,h);
+   s.turn=ease(s.turn,command,command?sideLane?14.8:mtb?10.5:6.7:9,h);
    const steerAngle=s.turn*angleLimit;
    const coast=road[2]+.0188*v*v;
-   const pullback=back&&old>.01,station=!!(s.blocked||stop||pullback||(motor&&old<-.01));
+   const pullback=back&&old>.01,station=!!(s.blocked||stop||s.hopBrake>0||pullback||(motor&&old<-.01));
    let target=0,force=coast;
    if(!back||pullback)s.delay=.26;
-   if(station)force=(stop?mtb?9.9:7.85:mtb?8.1:5.96)*grip;
+   if(station)force=(stop||s.hopBrake>0?mtb?9.9:7.85:mtb?8.1:5.96)*grip;
    else if(motor){
     target=limit;
     // Retain momentum on descents. Reaching cruising speed coasts
@@ -317,7 +440,7 @@ function create(terrain,renderer){
    // Body yaw and velocity have different headings while the rear tyre
    // slips. Steering into the slide, releasing J, or slowing regrips it.
    const guided=strip?.bank>.25&&s.race?.assist>.7;
-   const canSlide=input.drift&&(steer||guided)&&!station&&!back&&!s.yielding&&!s.blocked&&old>(abs(s.skid)>.07?2.45:3.12);
+   const canSlide=input.drift&&(steer||guided)&&!s.hop&&!station&&!back&&!s.yielding&&!s.blocked&&old>(abs(s.skid)>.07?2.45:3.12);
    const gripMix=smooth((old-2.32)/1.44);
    const wanted=canSlide?(guided&&!steer?.89*strip.bank:s.turn)*(surface==='grass'?.49:.53)*gripMix:0;
    const skid=ease(s.skid,wanted,canSlide?7.8:9.8,h)*min(1,max(0,s.speed/1.1));
@@ -366,6 +489,7 @@ function create(terrain,renderer){
  function halt(s){
   s.speed=s.cadence=s.roll=s.rough=s.nod=s.effort=s.turn=s.steer=0;
   s.braking=s.fast=false;s.foot=1;s.skid=0;s.trace=[];s.tick=0;
+  s.hop=null;s.hopBrake=s.hopCooldown=s.hopHintTime=0;s.hopHeld=false;
   if(s.practice)s.practice={phase:'cancelled',time:0,lift:0,turn:0,tuck:0,compress:0,shot:.32};
  }
  const state={external:true,cinematic:false,sideOn:false,reduced:false};
@@ -400,7 +524,7 @@ function create(terrain,renderer){
  // Sweep the camera's boom as a short capsule instead of checking only
  // its endpoint. Keep the rider on screen by lifting when a wall is close.
  function frame(b,open,net,campus,aspect){
-  const lift=b.practice?.lift||0,shot=b.practice?mix(state.reduced?.32:b.practice.shot,1.145,profile):0,skid=abs(b.skid||0);
+  const lift=b.practice?.lift||b.hop?.lift||0,shot=b.practice?mix(state.reduced?.32:b.practice.shot,1.145,profile):0,skid=abs(b.skid||0);
   const v=clamp(lens/9,0,1),rush=state.reduced?0:smooth((lens-7.4)/6.8);
   // Hold the horizon below the rider's silhouette, not behind the
   // spinning wheels. The ground and the landing deck stay in view.
@@ -465,7 +589,7 @@ function create(terrain,renderer){
   outfit();glRender??=outfits[rider].gpu=renderer.gpu();
   glRender.draw(gl,prog,buffer,bicycle,bicycle.prepare(b,cam,dusk));
  }
- return {board,circuit,practice,collision,step,halt,state,reset,toggle,move,center,wheel,update,frame,cpuDraw,glDraw};
+ return {board,circuit,practice,routeLine,recover,collision,step,halt,state,reset,toggle,move,center,wheel,update,frame,cpuDraw,glDraw};
 }
 
 // -------- Rig math. X is right; local -Z points to the headlamp. --------
@@ -554,11 +678,12 @@ function rig(b,style=rider){
  const rough=d=>b.rough*(.54*sin(6.91*d)+.32*sin(11.87*d)+.14*sin(19.73*d));
  const front=rough(b.dist+AX),rear=rough(b.dist-AX);
  const tilt=(front-rear)/(2*AX)+(b.practice?.phase==='air'?0:b.grade||0);
- const lift=b.practice?.lift||0,tuck=b.practice?.tuck||0,compress=b.practice?.compress||0;
+ const jump=b.practice||b.hop;
+ const lift=jump?.lift||0,tuck=jump?.tuck||0,compress=jump?.compress||0;
  // Wheel centres, frame and inverse-kinematics targets share exactly
  // one rigid transform about the system's approximate centre of mass.
  // Its shadow deliberately stays on a separate terrain-aligned bone.
- const flight=lift>0?compose(rollX(b.practice.turn,[0,.846+lift,0]),translate(0,-.846,0)):null;
+ const flight=lift>0?compose(rollX(jump.turn,[0,.846+lift,0]),translate(0,-.846,0)):null;
  const surface=compose(rollX(tilt,[0,(front+rear)*.5,0]),rollZ(b.roll));
  const body=parts.body=compose(ground,flight?compose(flight,surface):surface);
  // A short positive trail puts the contact patch slightly behind the
@@ -1614,7 +1739,7 @@ function build(style=rider){
  let cache='';
  function prepare(b,cam,dusk){
   const season=root.BuptSeasons?.current||'autumn',winter=season==='winter';
-  const p=b.practice;
+  const p=b.practice||b.hop;
   const key=[season,b.ground,b.grade,b.camber,b.x,b.z,b.yaw,b.dist,b.roll,b.steer,b.effort,b.nod,b.rough,b.foot,b.braking,b.crank,b.spin,b.rearSpin,b.chain,b.speed,b.skid,b.tick,p?.lift,p?.turn,p?.tuck,p?.compress,cam.x,cam.y,cam.z,dusk].join(',');
   if(cache===key)return false;
   const pose=rig(b,style),bones=names.map(n=>pose[n]);

@@ -82,7 +82,7 @@ const points=[
  spot('芦镜湖 · 木桥','Reedmere',-116,390.75,180,'别急着过桥，湖对面的松林与浅滩要绕半圈才能看全。'),
  {...spot('风铃坡 · 回望校园','Windbell Rise',101,510,0,'沿坡小路步行登顶，北向回望校园；耳边只有风。'),walkingOnly:true,pitch:-.12},
  spot('白桦野地','Birchfold',-356,425,210,'穿过疏林进入一片与校内尺度完全不同的草地。'),
- ...(trail?[spot('燕脊 · 山地环线','Swallow Ridge',trail.start.x,trail.start.z,90,'沿双旗出发，三道起伏后切入倾斜弯道。按 B 骑行、T 进入带导向的环线，K 试跳。')]:[]),
+ ...(trail?[spot('燕脊 · 山地环线','Swallow Ridge',trail.start.x,trail.start.z,90,'按 B 骑行、T 进环线。G 在主环、橙色飞坡和青色林桥之间换线，Shift 冲刺，F 跳跃，K 去空翻台。')]:[]),
 ];
 function install(c){
  if(c.windPark)return;

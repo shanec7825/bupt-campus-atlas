@@ -154,7 +154,8 @@
    if(!leave.hidden)cinema(false);
    if(!e.repeat)toggle(key==='l'?0:1,e);
    e.preventDefault();e.stopPropagation();
-  }else if(/^(arrowup|arrowdown|arrowleft|arrowright|w|s|a|d|c)$/.test(key)&&visible()){
+  }else if((/^(arrowup|arrowdown|arrowleft|arrowright|w|s|a|d|c)$/.test(key)||
+    (active(ride)&&/^(shift|g|f|t|k)$/.test(key)))&&visible()){
    close();focus(get('world'));
   }
  },true);

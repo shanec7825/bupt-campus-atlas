@@ -4,8 +4,8 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>北邮漫游 · Campus Atlas</title>
- <link rel="stylesheet" href="campus-score.css?v=campus-windride19">
- <link rel="stylesheet" href="style.css?v=campus-windride19">
+ <link rel="stylesheet" href="campus-score.css?v=campus-flow20">
+ <link rel="stylesheet" href="style.css?v=campus-flow20">
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="可交互校园三维场景，方向键或 WASD 移动"></canvas>
@@ -101,9 +101,11 @@
   <summary>操作指南</summary>
   <p>拖动画面环顾四周。用方向键、WASD 或屏幕方向键移动。再选当前的骑行或开车即可下车。</p>
   <p>骑行按 B，开车按 C。V 切换视角，R 后看，空格刹车，X 回到车道。</p>
-  <p>骑行时，按 P 或点速度表定速巡航，方向自己把握，刹车退出。按 V 依次切换电影跟骑、骑手和跟骑视角。</p>
+  <p>骑行：W 踏车，按住 Shift 或「冲刺」直接加速，松开滑行。P 或点速度表巡航，空格刹车。V 切换跟拍、电影跟骑和骑手视角。</p>
+  <p>随骑跳：向前骑到 7 km/h，按 F 或点「跳跃」。起跳前会检查前方落点，遇人、障碍或急弯先稳住车。校内小跳，风野公园可跳得更远。空中刹车会在落地后生效。</p>
   <p>漂移：骑到 12 km/h，转弯时按住 J 或「漂移」，松开回正。触屏可先点速度表巡航，再用左右键转向。</p>
-  <p>山地：骑行按 T 到沙河校外的虚构「燕脊」。W 踏车，Shift 冲刺，触屏双点并按住 ▲。不打方向时自动循线，A / D 随时接手。沿线顺时针完成一圈计时，X 回起点，T 或 Esc 返回原位。</p>
+  <p>山地：T 进入沙河南门外的虚构「燕脊」。按 G 或点上方换线：主环走三连坡和倾斜弯墙；橙线飞台接泵道；青线窄栈桥接石径蛇弯。分岔后换线在下一个岔口生效。外线高速过白线会自然腾起，也可以提前按 F 提车。</p>
+  <p>不打方向时按所选路线循线，A / D 随时自己选路。顺时针计时，X 回起点；偏离环线时 X 就近回路标，过起点再计时。T 或 Esc 返回原位。</p>
   <p>后空翻：骑行按 K 去沙河校外的虚构风野，再按 K 或点「后空翻」助跑起跳。起跳前可刹停，V 切换侧拍，落地后可重试。按 Esc 或「返回」回到原位。</p>
   <p>M 地图，L 地标，H 隐藏界面，Esc 退出。</p>
   <small id="eyebrow"></small><p id="intro"></p>
@@ -112,12 +114,15 @@
 <div id="reticle" hidden></div>
 <div class="life-hud"><button type="button" id="lifePrompt" hidden><kbd>F</kbd> <span>打招呼</span></button><output id="lifeReply" role="status" hidden></output></div>
 <section id="ridge" hidden aria-label="风野公园 · 虚构骑行练习区">
- <svg id="ridgeMap" viewBox="3 371 150 64" aria-hidden="true">
+ <svg id="ridgeMap" viewBox="3 360 150 86" aria-hidden="true">
   <path d="M35 379H121a24 24 0 0 1 0 48H35a24 24 0 0 1 0-48Z" stroke="#fff0d477" stroke-width="6" fill="none"/>
+  <path id="ridgeClay" d="M35 379C50 379 51 369 64 369H93C107 369 107 379 121 379M121 427C108 427 107 437 92 437H63C49 437 48 427 35 427" fill="none" stroke="#ff925a" stroke-width="3"/>
+  <path id="ridgeCedar" d="M35 379C50 379 51 389 64 389H93C107 389 107 379 121 379M121 427C108 427 107 421 92 421H63C49 421 48 427 35 427" fill="none" stroke="#78d8bc" stroke-width="3"/>
   <path d="M35 370v18m7-10h12l-5-5m5 5-5 6M72 414h18" stroke="#ffdd99" stroke-width="3.5" fill="none"/>
   <circle id="ridgeDot" cx="35" cy="379" r="6.7" fill="#ffcd77" stroke="#223b30" stroke-width="3"/>
  </svg>
  <div><strong id="ridgeTitle">燕脊环线</strong><span id="ridgeTime">第 1 圈</span></div>
+ <button type="button" id="ridgeLine" aria-keyshortcuts="G" title="换线 G · 主环、飞坡或林桥" hidden>换线 · 主环</button>
  <button type="button" id="ridgeMood" aria-label="切换为暮林" title="晴昼与暮林，保留时节">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true">
    <path d="M2 16h20M6 20h12M7 13a5 5 0 0 1 10 0M12 3v2M2 12h2M20 12h2M4.6 5l1.5 1.5M18 6.5 19.5 5"/>
@@ -128,6 +133,8 @@
 <section id="driveHUD" class="drive-hud" aria-label="驾驶仪表" hidden>
  <div class="drive-speed"><output id="driveSpeed">0</output><span>km/h</span><b id="driveGear">D</b></div>
  <div><strong id="driveNote" role="status">校园道路</strong><p>W/S 行驶 · A/D 转向 · 空格刹车 · R 后看</p></div>
+ <button id="bikeBoost" hidden type="button" aria-pressed="false" aria-keyshortcuts="Shift" title="按住 Shift 直接向前冲刺，松开滑行">冲刺</button>
+ <button id="bikeHop" hidden type="button" aria-keyshortcuts="F" title="骑到 7 km/h 时点按 F 跳跃">跳跃</button>
  <button id="bikeDrift" hidden type="button" aria-pressed="false" aria-keyshortcuts="J" title="12 km/h 以上转弯时按住 J，松开恢复抓地">漂移</button>
  <button id="bikeTrail" hidden type="button" aria-keyshortcuts="T" title="去沙河风野公园的燕脊环线 T">山地</button>
  <button id="bikeJump" hidden type="button" aria-keyshortcuts="K"></button>
@@ -141,7 +148,7 @@
   <p id="nearText"></p><a id="nearSource" target="_blank" rel="noopener" hidden>地标资料 ↗</a>
  </details>
 </section>
-<div id="mobile" hidden><button data-key="w" aria-label="前进">▲</button><div><button data-key="a" aria-label="左移">◀</button><button data-key="s" aria-label="后退">▼</button><button data-key="d" aria-label="右移">▶</button></div></div>
+<div id="mobile" hidden><button data-key="w" aria-label="前进">▲</button><button type="button" id="mobileBoost" hidden aria-pressed="false" aria-label="按住冲刺">冲刺</button><div><button data-key="a" aria-label="左移">◀</button><button data-key="s" aria-label="后退">▼</button><button data-key="d" aria-label="右移">▶</button></div></div>
 
 <dialog id="structureDeck" aria-labelledby="structureTitle"><div class="photo-shell audit-shell">
  <section class="photo-header"><div><small>STRUCTURE &amp; SOURCES</small><h2 id="structureTitle">原图对照</h2><p id="structureCampus"></p></div><button id="closeStructure" type="button" aria-label="关闭原图对照">×</button></section>
@@ -161,14 +168,14 @@
  <section class="photo-films" aria-label="视频原片"><h3>沿路视频</h3><p>打开原作者页面。影片不拼接成 360° 街景。</p><div id="photoFilms"></div></section>
  </div></dialog>
 <dialog id="sources"><button id="closeSources" aria-label="关闭资料">×</button><small>ABOUT THIS ATLAS</small><h2>按校方资料重建的校园</h2><p id="mapNote"></p><p>重点建筑的体块、朝向和立面参照照片或图纸重建。逐项出处与未核体量见「建筑核对」。校园路网按地图布置；铺装、路灯、绿化、门窗细节为程序化近似，未现场测量。沙河南门已按 2023 年建成实拍重做：两翼分开，保留中央通路。实拍图景单独标记拍摄时间、作者和相邻视点。</p><ul id="refs"></ul><p>创意参照：<a href="https://developers.openai.com/showcase/paris-atlas" target="_blank" rel="noopener">OpenAI Showcase · Paris Atlas</a></p><p>非实景扫描或精确导航。仅包含公开资料可见的室外空间；建筑立面、植被、光线及局部尺度为艺术重建。</p></dialog>
-<script defer src="campus-score.js?v=campus-windride19"></script>
-<script src="shahe.js?v=campus-windride19"></script><script src="haidian.js?v=campus-windride19"></script><script src="shahe-detail.js?v=campus-windride19"></script><script src="haidian-detail.js?v=campus-windride19"></script><script src="photo.js?v=campus-windride19"></script><script src="building-audit.js?v=campus-windride19"></script><script src="architecture.js?v=campus-windride19"></script><script src="library-structure.js?v=campus-windride19"></script><script src="gate-structure.js?v=campus-windride19"></script><script src="track-structure.js?v=campus-windride19"></script><script src="landscape-structure.js?v=campus-windride19"></script><script src="shahe-teaching-detail.js?v=campus-windride19"></script><script src="shahe-civic-detail.js?v=campus-windride19"></script><script src="shahe-field-detail.js?v=campus-windride19"></script><script src="shahe-photo-material.js?v=campus-windride19"></script><script src="shahe-surface.js?v=campus-windride19"></script><script src="structure-guide.js?v=campus-windride19"></script><script src="haidian-precinct.js?v=campus-windride19"></script><script src="drive-model.js?v=campus-windride19"></script><script src="campus-life.js?v=campus-windride19"></script><script src="chase-drive.js?v=campus-windride19"></script>
-<script src="campus-seasons.js?v=campus-windride19"></script>
-<script src="campus-bike.js?v=campus-windride19"></script>
-<script src="campus-ecology.js?v=campus-windride19"></script>
-<script src="windfield-botany.js?v=campus-windride19"></script>
-<script src="windfield-trail.js?v=campus-windride19"></script>
-<script src="shahe-wind-park.js?v=campus-windride19"></script>
-<script src="atlas.js?v=campus-windride19"></script>
-<script src="atlas-interface.js?v=campus-windride19"></script>
+<script defer src="campus-score.js?v=campus-flow20"></script>
+<script src="shahe.js?v=campus-flow20"></script><script src="haidian.js?v=campus-flow20"></script><script src="shahe-detail.js?v=campus-flow20"></script><script src="haidian-detail.js?v=campus-flow20"></script><script src="photo.js?v=campus-flow20"></script><script src="building-audit.js?v=campus-flow20"></script><script src="architecture.js?v=campus-flow20"></script><script src="library-structure.js?v=campus-flow20"></script><script src="gate-structure.js?v=campus-flow20"></script><script src="track-structure.js?v=campus-flow20"></script><script src="landscape-structure.js?v=campus-flow20"></script><script src="shahe-teaching-detail.js?v=campus-flow20"></script><script src="shahe-civic-detail.js?v=campus-flow20"></script><script src="shahe-field-detail.js?v=campus-flow20"></script><script src="shahe-photo-material.js?v=campus-flow20"></script><script src="shahe-surface.js?v=campus-flow20"></script><script src="structure-guide.js?v=campus-flow20"></script><script src="haidian-precinct.js?v=campus-flow20"></script><script src="drive-model.js?v=campus-flow20"></script><script src="campus-life.js?v=campus-flow20"></script><script src="chase-drive.js?v=campus-flow20"></script>
+<script src="campus-seasons.js?v=campus-flow20"></script>
+<script src="campus-bike.js?v=campus-flow20"></script>
+<script src="campus-ecology.js?v=campus-flow20"></script>
+<script src="windfield-botany.js?v=campus-flow20"></script>
+<script src="windfield-trail.js?v=campus-flow20"></script>
+<script src="shahe-wind-park.js?v=campus-flow20"></script>
+<script src="atlas.js?v=campus-flow20"></script>
+<script src="atlas-interface.js?v=campus-flow20"></script>
 </body></html>

@@ -1400,7 +1400,7 @@ const chaseActive=()=>!!(car&&mode==='drive'&&view==='street'&&chase?.state.exte
 const cycle=window.BuptBicycle?.create(window.BuptDriveModel,window.BuptChase);
 let bike=null,cruise=0,bikeBrake=false,touchSprint=false,lastPedal=-Infinity;
 let practiceHome=null,driftHold=false;
-let trailHome=null;
+let trailHome=null,boostHold=false,hopTap=false;
 const quietMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 if(quietMotion&&cycle){
  cycle.state.reduced=quietMotion.matches;
@@ -1411,7 +1411,7 @@ const follower=()=>bikeActive()?cycle:chaseActive()?chase:null;
 const inFilm=()=>bikeActive()&&cycle.state.cinematic;
 const bikeOpen=(x,z)=>!walkSurface(x,z)&&allowed(x,z);
 function clearPedals(){
- cruise=0;keys.j=false;driftHold=bikeBrake=touchSprint=false;lastPedal=-Infinity;
+ cruise=0;keys.j=false;driftHold=bikeBrake=touchSprint=boostHold=hopTap=false;lastPedal=-Infinity;
 }
 function pauseRide(){
  clearPedals();if(!bike)return;
@@ -1462,7 +1462,7 @@ function leavePractice(){
 function startTrail(restart=false){
  if(!bike||bike.practice||!touring||view!=='street'||!window.BuptWindPark?.trail)return;
  if(bike.race&&!restart){leavePractice();return}
- const home=trailHome||rideOrigin(),best=bike.race?.best||0;
+ const home=trailHome||rideOrigin(),best=bike.race?.best||0,choice=bike.race?.next||0;
  if(campusID!=='shahe'){
   if(!cs.shahe)return;
   select('shahe');start();setMode('ride');
@@ -1471,7 +1471,15 @@ function startTrail(restart=false){
  if(!next){returnRide(home);return}
  trailHome=home;keys={};brakeHold=false;drag=null;drivePointers.clear();
  cycle.state.external=true;cycle.state.cinematic=false;
- next.race.best=best;placeRider(next);status();world.focus?.({preventScroll:true});
+ next.race.best=best;next.race.next=next.race.line=choice;
+ placeRider(next);status();world.focus?.({preventScroll:true});
+}
+function hop(){
+ if(bike&&!bike.practice&&view==='street'&&touring)hopTap=true;
+}
+function chooseLine(){
+ if(!bike?.race||view!=='street'||!touring)return;
+ cycle.routeLine(bike,driveNet);paintDriveHUD();world.focus?.({preventScroll:true});
 }
 function tryBackflip(){
  if(!bike||!touring||view!=='street')return;
@@ -1519,7 +1527,7 @@ function ridgeHUD(active,phase){
   const title=r?'离开环线，返回原位 T':'去沙河风野公园的燕脊环线 T';
   if(button.title!==title){button.title=title;button.textContent=r?'返回':'山地'}
  }
- const road=$('driveRoad'),label=r?'回起点':'回车道';
+ const road=$('driveRoad'),label=phase?'回跳台':r?!r.live&&!r.recovered?'回路标':'回起点':'回车道';
  if(road&&road.textContent!==label){
   road.textContent=label;road.title=label+' X';road.setAttribute('aria-label',label);
  }
@@ -1532,6 +1540,15 @@ function ridgeHUD(active,phase){
  if(weather?.getAttribute?.('aria-label')!==name)weather?.setAttribute?.('aria-label',name);
  const map=$('ridgeMap'),dot=$('ridgeDot');
  if(map?.style)map.style.display=phase?'none':'';
+ const route=$('ridgeLine');
+ if(route){
+  route.hidden=!r;
+  if(r&&trail){
+   const queued=r.line!==r.next;
+   set('ridgeLine',(queued?'下岔 · ':'换线 · ')+trail.lines[r.next]);
+   if(ridge.dataset.line!==String(r.next))ridge.dataset.line=String(r.next);
+  }
+ }
  if(phase){
   set('ridgeTitle','风野 · 试跳台');
   set('ridgeTime',phase==='air'?Math.min(360,Math.round(180*bike.practice.turn/Math.PI))+'°':
@@ -1544,17 +1561,30 @@ function ridgeHUD(active,phase){
   if(near?.inside){dot.setAttribute('cx',bike.x.toFixed(1));dot.setAttribute('cy',bike.z.toFixed(1))}
  }
  const seconds=t=>t.toFixed(1)+' s';
- set('ridgeTitle',r.notify>0?(r.best===r.last?'个人最佳':'上圈用时'):'燕脊 · '+(r.laps+1)+' 圈');
- set('ridgeTime',r.notify>0?seconds(r.last):!r.live?'请回起点':r.clock?seconds(r.clock):'323 m · 顺时针');
+ const here=trail?.sample(bike.x,bike.z);
+ set('ridgeTitle',r.notify>0?(r.best===r.last?'个人最佳':'上圈用时'):
+    (here?.inside&&here.t>12&&here.t<73?here.name:'燕脊')+' · '+(r.laps+1)+' 圈');
+ set('ridgeTime',r.notify>0?seconds(r.last):!r.live?r.recovered?'过线再计时':'已偏航':r.clock?seconds(r.clock):'顺时针 · P 巡航');
 }
 function trickHUD(active){
  const slip=$('bikeDrift'),jump=$('bikeJump'),back=$('bikeReturn');
  if(!jump||!slip||!back)return '';
  const phase=bike?.practice?.phase,held=!!(keys.j||driftHold);
  ridgeHUD(active,phase);
+ for(const b of [$('bikeBoost'),$('mobileBoost')])if(b){
+  b.hidden=!active||!!phase;
+  const pressed=String(!!(keys.shift||touchSprint||boostHold));
+  if(b.getAttribute?.('aria-pressed')!==pressed)b.setAttribute?.('aria-pressed',pressed);
+ }
+ const hopButton=$('bikeHop');
+ if(hopButton){
+  hopButton.hidden=!active||!!phase;
+  const mode=bike?.hop?.phase||(bike?.hopCooldown>0?'rest':'');
+  if(hopButton.dataset.phase!==mode)hopButton.dataset.phase=mode;
+ }
  slip.hidden=!active||!!phase;jump.hidden=!active;back.hidden=!active||!phase;
  if(!active)return '';
- const item=trickLabels[phase],text=item?item[0]:'试跳台';
+ const item=trickLabels[phase],text=item?item[0]:'空翻台';
  if(jump.textContent!==text){
   jump.textContent=text;
   jump.title=phase?text+' K':'去沙河南门外的虚构风野练习后空翻 K，可返回原位';
@@ -1565,11 +1595,19 @@ function trickHUD(active){
  if(jump.dataset&&jump.dataset.phase!==(phase||''))jump.dataset.phase=phase||'';
  if(slip.getAttribute?.('aria-pressed')!==String(held))slip.setAttribute?.('aria-pressed',String(held));
  if(item)return item[1];
+ if(bike.hop?.phase==='air')return bike.hop.brake?'落地后制动':bike.hop.kicker?'飞台 · 腾空':'腾空';
+ if(bike.hopHintTime>0)return bike.hopHint;
  if(Math.abs(bike.skid)>.085)return held?'漂移中 · 松开回正':'后轮回正';
  if(held)return bike.speed<3.12?'先骑到 12 km/h':bike.race?.assist>.7?'入弯自动漂移':'按住漂移并转向';
  if(bike.race){
-  if(!bike.race.live)return '偏离环线 · 回起点重试';
-  if(bike.speed<.18)return '向前踏车 · 点时速循线巡航';
+  if(!bike.race.live&&!bike.race.recovered)return '偏离环线 · X 回路标';
+  if(bike.speed<.18)return '按住冲刺 · 点时速巡航';
+  const q=windPark()?.trail?.sample(bike.x,bike.z);
+  if(q?.inside&&q.t>14&&q.t<66&&q.lane){
+   if(q.lane===1&&!q.south&&q.t<30)return '迎白线冲刺 · F 提车';
+   if(q.lane===2&&!q.south)return '栈桥 · 沿双线骑行';
+   if(q.south)return q.lane===1?'泵道 · 坡顶点跳跃':'蛇弯 · 稳住方向';
+  }
   if(bike.race.assist<.3)return '手动转向';
   if(bike.race.notify>0)return '最快一圈 '+bike.race.best.toFixed(1)+' s';
   if(bike.grade>.052)return '上坡 · 踩踏';
@@ -1603,7 +1641,7 @@ function paintDriveHUD(){
  if($('reticle'))$('reticle').hidden=!touring||view!=='street'||!!follower();
  const readout=speed?.parentElement,hint=hud?.querySelector?.('p');
  if(hint){
-  const info=riding?'W 踏车 · S 制动 · Shift 加速 · P 巡航':'W/S 行驶 · A/D 转向 · 空格刹车 · R 后看';
+  const info=riding?'W 踏车 · Shift 冲刺 · F 跳跃 · 空格刹车 · P 巡航':'W/S 行驶 · A/D 转向 · 空格刹车 · R 后看';
   if(hint.textContent!==info)hint.textContent=info;
   if(hint.hidden!==cinema)hint.hidden=cinema;
  }
@@ -1629,7 +1667,7 @@ function paintDriveHUD(){
   readout.setAttribute('aria-label',cruise?'退出定速巡航':bike.race?'环线巡航，手动接管，刹车退出':'定速巡航，自行转弯，刹车退出');
  }
  if(gear){
-  const g=bike?.practice?.phase==='air'?'↻':Math.abs(bike?.skid||0)>.085?'漂':brakeHold||keys[' ']||(riding?bike.braking||bikeBrake:chase?.state.braking)?'B':
+  const g=bike?.practice?.phase==='air'?'↻':bike?.hop?.phase==='air'?'跃':Math.abs(bike?.skid||0)>.085?'漂':brakeHold||keys[' ']||(riding?bike.braking||bikeBrake:chase?.state.braking)?'B':
    (vehicle?.speed||0)<-.07?'R':riding?(cruise?'巡':bike.fast?'快':'骑'):'D';
   if(gear.textContent!==g)gear.textContent=g;
  }
@@ -1700,6 +1738,7 @@ function render(){
  else if(bikeActive())({x,y,z,a,p,F}=cycle.frame(bike,bikeOpen,driveNet,campus,width/height));
  else if(width/height<1)F*=Math.max(.68,width/height);
  if(view==='street'&&!bikeActive())y+=windPark()?.trail?.height(pos[0],pos[1])||0;
+ if(view==='street'&&bike?.hop&&!bikeActive())y+=bike.hop.lift*(cycle.state.reduced?.39:.81);
  const sy=Math.sin(a),cy=Math.cos(a), sp=Math.sin(p), cp=Math.cos(p);
  if(Math.abs(Math.sin(a)-skyYaw)>.012){skyYaw=Math.sin(a);document.body.style.setProperty('--sun-x',Math.round(48+36*Math.cos(a+.32))+'%')}
  season?.pan(world,a,p,width/height,F);
@@ -1863,6 +1902,9 @@ function key(e,on){const k=e.key.toLowerCase();if(!on)keys[k]=false;if(/^(INPUT|
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  if(k==='b'&&on&&!e.repeat){e.preventDefault();$('ride').click();return}
  if((mode==='drive'||mode==='ride')&&view==='street'){
+  if(bike&&k==='f'&&!bike.practice){e.preventDefault();if(on&&!e.repeat)hop();return}
+  if(bike?.race&&k==='g'&&on&&!e.repeat){e.preventDefault();chooseLine();return}
+  if(bike&&on&&k==='shift'&&!e.repeat)bikeBrake=false;
   if(bike&&k==='j'&&!bike.practice){e.preventDefault();keys.j=on;return}
   if(bike&&k==='k'&&on&&!e.repeat){e.preventDefault();tryBackflip();return}
   if(bike&&k==='t'&&on&&!e.repeat){e.preventDefault();startTrail();return}
@@ -1916,6 +1958,20 @@ if(typeof riderControl?.querySelectorAll==='function'&&typeof riderDesign?.setRi
 }
 if($('driveCamera'))$('driveCamera').onclick=switchDriveCamera;
 if($('bikeJump'))$('bikeJump').onclick=tryBackflip;
+if($('ridgeLine'))$('ridgeLine').onclick=chooseLine;
+if($('bikeHop')){
+ const b=$('bikeHop');
+ b.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();hop()};
+ b.onclick=e=>{if(!e?.detail)hop();world.focus?.({preventScroll:true})};
+}
+for(const b of [$('bikeBoost'),$('mobileBoost')])if(b){
+ b.onpointerdown=e=>{
+  if(e.button>0||!bike||bike.practice)return;
+  e.preventDefault();b.setPointerCapture(e.pointerId);boostHold=true;bikeBrake=false;
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>boostHold=false;
+ b.onclick=e=>{if(e?.detail===0){boostHold=!boostHold;bikeBrake=false;paintDriveHUD()}};
+}
 if($('bikeTrail'))$('bikeTrail').onclick=()=>startTrail();
 if($('ridgeMood'))$('ridgeMood').onclick=()=>{
  $('lighting').click();paintDriveHUD();world.focus?.({preventScroll:true});
@@ -1933,7 +1989,18 @@ if($('bikeDrift')){
 }
 if($('driveRoad'))$('driveRoad').onclick=()=>{
  if(bike){
-  if(bike.race){startTrail(true);return}
+  if(bike.practice){
+   const ready=cycle.practice(driveNet,bikeOpen);
+   if(ready){keys={};brakeHold=false;placeRider(ready);status();world.focus?.({preventScroll:true})}
+   return;
+  }
+  if(bike.race){
+   if(!bike.race.live&&!bike.race.recovered){
+    const b=cycle.recover(bike,driveNet,bikeOpen);
+    if(b){keys={};brakeHold=false;placeRider(b);status();world.focus?.({preventScroll:true});return}
+   }
+   startTrail(true);return;
+  }
   if(!mountBike(pos[0],pos[1],yaw,true)){
    const [x,z,a]=campus.spawn;mountBike(x,z,a*rad,true);
   }
@@ -2034,7 +2101,9 @@ let last=performance.now(), lastStatus=0;function frame(now){const dt=Math.min((
   if(brake||reverse)cruise=0;
   const pedals={forward:!dialog&&(keys.w||keys.arrowup),reverse:!dialog&&reverse,
    left:!dialog&&(keys.a||keys.q||keys.arrowleft),right:!dialog&&(keys.d||keys.e||keys.arrowright),
-   brake,fast:keys.shift||touchSprint,rear:!dialog&&keys.r,drag:!!drag,cruise,drift:!dialog&&(keys.j||driftHold)};
+   brake,fast:!dialog&&!bike.practice&&(keys.shift||touchSprint||boostHold),
+   hop:!dialog&&hopTap,rear:!dialog&&keys.r,drag:!!drag,cruise,drift:!dialog&&(keys.j||driftHold)};
+  hopTap=false;
   if(!bike.practice||!dialog)bike=cycle.step(bike,driveNet,bikeOpen,pedals,dt);
   if(bike.blocked||bike.yielding)cruise=0;
   if(!bike.speed)bikeBrake=false;
@@ -2051,7 +2120,8 @@ initGL();if(cs.shahe||cs.haidian){select(cs.shahe?'shahe':'haidian');requestAnim
 window.atlasState=()=>({campus:campusID,pos:[...pos],yaw,view,mode,dusk,speed:bike?.speed||car?.speed||0,driveView:mode!=='drive'?null:chaseActive()?'chase':view==='street'?'cockpit':view,
  rideView:!bike?null:inFilm()?'cinema':bikeActive()?'chase':view==='street'?'rider':view,
  bike:bike?{crank:bike.crank,spin:bike.spin,roll:bike.roll,fast:!!bike.fast,cadence:bike.cadence,cruise,
-  skid:bike.skid,phase:bike.practice?.phase||null,lift:bike.practice?.lift||0,flip:bike.practice?.turn||0,
+  skid:bike.skid,phase:bike.practice?.phase||null,lift:bike.practice?.lift||bike.hop?.lift||0,flip:bike.practice?.turn||0,
+  hop:bike.hop?.phase||null,hopCooldown:bike.hopCooldown,lastHop:bike.lastHop,
   grade:bike.grade,ground:bike.ground,circuit:bike.race?{...bike.race}:null}:null,
  driveSurface:bike?.surface||car?.surface,driveBlocked:bike?.reason||car?.reason||null,yielding:!!(bike?.yielding||car?.yielding),
  braking:bike?bike.braking:!!car&&!!chase?.state.braking,steering:bike?.turn||car?.turn||0,eye:camera?[camera.x,camera.y,camera.z]:null,webgl:!!gl,software:!!software,triangles:count/3,life:life?{people:life.people.length,cats:life.cats.length,ducks:life.ducks.length,grass:life.patches.length,responded:life.responded,active:life.active?.p.type}:undefined});
