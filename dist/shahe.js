@@ -161,29 +161,65 @@
   along(-216,0,-146,5);
   along(-222,0,-242,4);
   add(-99,188,64,51,15.17,'hall','学生餐厅','#878d94');
-  ground(-209,52,9,57);
-  ground(-151,54,28,52,'grass');
-  along(17,94,-169,3);
-  across(-171,-130,84,4);
-  across(-248,-130,93,6);
-  along(0,96,-209,5);
-  across(-245,-140,17,6);
-  for(const x of [-335,-277]){
-    add(x,35,46,17,22,'dorm',x===-335?'雁南园':null,'#b47b5f');
-    if(x===-335)add(x,88,46,16,22,'dorm',null,'#bf8867');
-    else ground(x,88,34,20,'court');
-    add(x,145,46,17,20,'dorm',null,'#af7659');
-    along(42,137,x+26,4);
+  // 2025.08 university schematic (reproduced in the 2026 visitor guide).
+  // Guomai West is the seam, NOT the middle of either housing parcel.
+  // East: information office, then the comb of Yannan's east gallery,
+  // a broad elbow and a return court. West: recreation and the six
+  // planned Yanxi wings. These are sectional shapes, NOT building IDs.
+  const housingSource=0; // official campus plan
+  function southWing(zone,west,east,north,south,h=22,label){
+    add((west+east)/2,(north+south)/2,east-west,south-north,h,'dorm',label,'#a59887');
+    buildings.at(-1).yannan=zone;
   }
-  across(-370,-248,63); across(-370,-248,118);
-  // The 2025 municipal plan (A1# doctoral building etc.) and the
+  southWing('信息楼',-234,-218,34,51,13.6,'信息楼');
+  southWing('北翼',-214,-168,34,45.8);
+  southWing('北翼',-168,-155,34,51.2);
+  southWing('中庭',-212,-168,71,82);
+  southWing('中庭',-168,-155,64,101.5);
+  southWing('外廊',-214,-168,101.5,118.5,22,'雁南园');
+  southWing('外廊',-168,-155,101.5,138);
+  southWing('南翼',-234,-220,122.5,138,18.7);
+  southWing('南翼',-234,-155,138,151);
+  southWing('南翼',-168,-155,151,164.8);
+  southWing('回廊',-228,-215,167,205);
+  southWing('回廊',-215,-197.5,183,193);
+  southWing('回廊',-228,-155,205,217.8);
+  southWing('回廊',-168,-155,195.5,205);
+  // Paved spokes join the public teaching block and the canteen. Keep
+  // the east-facing opening between the first two wings rideable.
+  ground(-196,19.6,73,15.4,'grass');
+  across(-250,-145,30,3.8);
+  across(-250,-145,60.4,3.5);
+  across(-250,-217.5,91,3.8);
+  across(-218.5,-170,93,3.4);
+  across(-218.5,-191,125.21,3.2);
+  across(-250,-187,158.7,4);
+  across(-189,-145,175.7,3.85);
+  across(-194,-145,187.9,3.87);
+  across(-250,-145,223,4.2);
+  along(8,224,-241.5,3.25);
+  along(8,224,-150.3,3);
+  along(60.4,125.3,-217.4,2.75);
+  along(158.7,201.4,-189.1,3);
+  along(30,61,-215.84,2.84);
+  // The far-west group had previously been squeezed into the strip
+  // beyond a fictitious second road. Re-register the plan, paths,
+  // physical collision polygons and landscape as one piece. The
+  // recreation ground north of the dorms absorbs the change of scale.
+  const westPlan={
+    x:x=>-260.5+(x+381.73)*1.9,
+    z:z=>z>=162?144+(z-162)*1.33:26+(z-26)*118/136
+  };
+  const {x:wx,z:wz}=westPlan;
+  // The Oct 2024 municipal plan (A1# doctoral building etc.) and the
   // university's B1–B4 name crosswalk put the new group in the extreme
   // southwest. There are six folded buildings, NOT six square blocks on
   // the playing field. Keep the printed map's four wings around one court
   // and two shorter, unequal western wings. No numeric sign inferred.
   function yanxi(side,ring,title){
+    ring=ring.map(([x,z])=>[wx(x),wz(z)]);
     const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),u=Math.max(...zs);
-    add((l+r)/2,(t+u)/2,r-l,u-t,19.64,'dorm',title,'#a8977c');
+    add((l+r)/2,(t+u)/2,r-l,u-t,35.25,'dorm',title,'#a8977c');
     buildings.at(-1).yanxi={side,ring};
   }
   yanxi('outer-north',[[-465.32,166.93],[-442.38,166.93],[-442.38,174.57],[-457.88,174.57],[-457.88,180.27],[-465.32,180.27]]);
@@ -192,11 +228,8 @@
   yanxi('court-ne',[[-404.46,175.21],[-381.73,175.21],[-381.73,188.31],[-388.39,188.31],[-388.39,182.87],[-404.46,182.87]],'雁西园');
   yanxi('court-sw',[[-433.32,203.91],[-426.03,203.91],[-426.03,211.38],[-409.21,211.38],[-409.21,219.19],[-433.32,219.19]]);
   yanxi('court-se',[[-404.53,211.38],[-388.44,211.38],[-388.44,205.32],[-381.73,205.32],[-381.73,219.19],[-404.53,219.19]]);
-  // Access stays inside campus. The link at x=-374 still joins the
-  // same north/south street. The strip beyond the outer road is not
-  // a second public gate.
+  const firstWest=paths.length;
   across(-467,-374,162,4.8);
-  across(-378,-248,168,5);
   along(162,224,-437.12,4.34);
   along(162,224,-379.47,2.91);
   across(-438,-379.38,171.92,3.12);
@@ -214,15 +247,22 @@
   ground(-405.29,86.12,47.12,111.41,'grass');
   ground(-451.94,97.82,31.92,89.13,'court');
   paths.at(-1).customCourt=true;
+  for(const p of paths.slice(firstWest)){
+    const low=wz(p.z-p.d/2),high=wz(p.z+p.d/2);
+    p.x=wx(p.x);p.z=(low+high)/2;p.w*=1.9;p.d=high-low;
+  }
+  across(-434,wx(-466),144,3.8);
+  across(wx(-379.47),-250,wz(171.92),3.12);
+  across(wx(-376),-250,wz(196.92),4.52);
+  across(wx(-379.47),-250,wz(223.02),3.35);
   // The path leaves the pedestrian bay on the campus side of the wall;
   // do not pave straight through either the masonry or the planted strip.
   along(15,30.91,-427.37,2.813);
   across(-434.89,-426.39,29.49,2.867);
   along(29.43,162,-434,3.11);
-  along(38,162,-470.32,2.48);
-  across(-469.06,-379,146.39,3.22);
-  across(-469.42,-434,48.36,3.37);
-  along(10,162,-379.63,2.82);
+  across(-434,-250,wz(146.39),3.22);
+  across(-434,wx(-434),wz(48.36),3.37);
+  along(10,144,wx(-379.63),2.82);
 
   // West gate, Jiazi Clock and the north-west athletics grounds.
   add(-432,0,15,22,7.67,'gate','西门','#9d6044','west');
@@ -232,18 +272,17 @@
   ground(-332,-122,68,105,'field');
   across(-457,-279,-16,6);across(-264,-251,-16,5); across(-457,-250,-211,5);
   along(-213,-12,-381,5); along(-213,-12,-264,6);
-  ground(-374,0,23,23); ground(-436.995,-1.792,35.43,43.07);
+  ground(-436.995,-1.792,35.43,43.07);
 
   // Hongyan Road is the long, unobstructed axis from the west gate.
   across(-480,300,0,12,'road');
   // South dining is between transverse walks; keep straight roads outside its footprint.
   across(-143,150,167,6,'walk');
   across(-146,-11,215,6,'walk');
-  along(-230,172,-250,8,'road');
-  along(-220,210,-145,7,'road');
+  along(-230,224,-250,8,'road');
+  along(-220,224,-145,7,'road');
   along(-120,193,153,8,'road');
   along(-131,193,298,7,'road');
-  along(0,170,-374,8,'road');
   along(-120,236,0,11);
   for(const z of [-9,9])across(-416,291,z,3);
   ground(0,0,34,29);
@@ -264,8 +303,12 @@
   spots.at(-1).pitch=.22;
   spot('图书馆内街东口','Library Inner Street',132,-83,81,-83,'东西内街贯通一层，东侧空中连廊跨过通道。这里的入口和连廊尺度来自图纸换算。',12);
   spot('西门','West Gate',-462,0,-432,0,'从南丰路望进去，鸿雁路向东铺开。过了门，左前方是运动区，右边越过二期草场才到雁西园。');
-  spot('甲子钟','Jiazi Clock',-293,0,-270,-17,'国脉路和鸿雁路交会处，白色折面从同一个转折点向上展开。钟面刻度和台座题字参照校方照片，时针为静态示意。',5);
+  spot('甲子钟','Jiazi Clock',-293,0,-270,-17,'国脉西路与鸿雁路交会，转向南边便是雁南园和雁西园。白色折面从同一个转折点向上展开。钟面刻度和台座题字参照校方照片，时针为静态示意。',5);
   Object.assign(spots.at(-1),{x:-274.35,z:-6.19,yaw:23.55,pitch:.174,lens:2.23,source:'https://vi.bupt.edu.cn/info/1102/1074.htm'});
+  spot('甲子钟 · 宿舍路','To the residences',-250,3,-250,96,'从甲子钟向南骑，左边是信息楼和雁南园，右边先经过运动区，再到雁西园。向东穿过雁南园可抵公教楼。',housingSource);
+  Object.assign(spots.at(-1),{pitch:.084,lens:1.27});
+  spot('两园之间','Across Guomai West',-250,136,-250,208,'沿国脉西路继续往南，右手的雁西园和左手的雁南园隔路相望。向左沿路可去学生餐厅。',housingSource);
+  Object.assign(spots.at(-1),{pitch:.124,lens:1.25});
   spot('田径场','Athletics Track',-355,-42,-321,-121,'西田径场是深蓝跑道、浅蓝内外沿，球场分布在东侧和南端。',11);
   spot('雁北园','Yanbei Garden',-242,-156,-195,-192,'沿跑道往东，短楼围出一重重院子。下课回来的路，从这排树下拐进去。',1);
   spot('二维码广场','QR Square',-75,-72,-40,-58,'四栋楼围出十字庭院：东北综合办公、东南活动中心、西北风味餐厅、西南教工餐厅。');
@@ -294,6 +337,7 @@
   function plant(x,z,s=1){
     if(x<bounds[0]+3||z<bounds[1]+3||x>bounds[2]-3||z>bounds[3]-3)return;
     const enters=(o,r)=>Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r;
+    if(x> -246&&x< -138&&Math.abs(z-56)<2.8)return;
     if(buildings.some(o=>enters(o,2.2))||paths.some(o=>enters(o,1.2)))return;
     if(trees.some(o=>Math.hypot(x-o.x,z-o.z)<4.5))return;
     if(spots.some(o=>{
@@ -321,6 +365,12 @@
     const z=bounds[1]+rand()*(bounds[3]-bounds[1]);
     plant(x,z,.82+rand()*.85);
   }
+  // Low courtyard canopies make each passage legible; keep the direct
+  // route between clock and dining free for steering and long sightlines.
+  for(const [z,lo,hi] of [[49.5,-208,-179],[66.5,-207,-173],[86,-205,-173],[98,-210,-174],[132,-212,-171],[153.6,-231,-174],[169.3,-209,-163],[199,-210,-176]]){
+    for(let x=lo;x<hi;x+=7.6)plant(x,z,.83+.21*rand());
+  }
+  for(let z=34;z<219;z+=9.5)plant(-236.83,z,.98+.18*rand());
   // The reviewed south gate plaza is unobstructed: omit random vegetation on paving.
   for(let i=trees.length-1;i>=0;i--)if(trees[i].z>=214&&Math.abs(trees[i].x)<46)trees.splice(i,1);
   // Replace random overplanting across the canteen sightline with the
@@ -337,7 +387,7 @@
   window.CAMPUSES.shahe={
     name:'沙河校区',en:'Shahe',subtitle:'鸿雁路以北，玻璃留住最后一束光。',
     description:'从图书馆的外弧阶梯出发，穿过鸿雁路，教学楼和南侧的景观湖依次展开。',
-    bounds,spawn:[first.x,first.z,first.yaw],buildings,paths,trees,spots,sources,
+    bounds,westPlan,spawn:[first.x,first.z,first.yaw],buildings,paths,trees,spots,sources,
     mapNote:'用校方 2026 示意图与大会手册校园图交叉核对主要轴线。教学楼、湖岸与生活组团按图和照片分开核对；未确认的外围建筑保留简模。'
   };
 })();

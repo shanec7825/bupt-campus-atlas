@@ -41,7 +41,11 @@ for(const [id,tests] of Object.entries(routes)){
   if(p.walkingOnly){
    assert(!D.canFit(net,open,p.x,p.z,p.yaw*Math.PI/180),'pedestrian summit should not accept a vehicle');
    tap('c');assert.equal(read('mode'),'drive');
-   getElementById('spotList').children[j].click();
+   // Featured trailheads precede the other destinations in the drawer.
+   // Use the same stable ID as the bike suite, not the presentation order.
+   const choices=getElementById('spotList').children.filter(b=>Number(b.dataset.landmarkIndex)===j);
+   assert.equal(choices.length,1,'missing or duplicate foot-only destination '+p.name);
+   choices[0].click();
    assert(read("mode==='walk'&&!car&&!bike&&walkSurface(...pos)>12")&&read('pos[0]')===p.x&&read('pos[1]')===p.z,'car did not dismount on foot-only destination');
    getElementById('reset').click();continue;
   }

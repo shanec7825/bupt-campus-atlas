@@ -99,7 +99,21 @@ assert.deepEqual(clear[0],evening[0]);
 assert.deepEqual(cast(trunk,idxTree,false),clear,'the canopy remains fixed when looking away');
 const mid=(P,j)=>P.reduce((a,v)=>a+v[j],0)/P.length;
 assert(mid(evening[2],0)>mid(clear[2],0)+trunk.s);
-assert(mid(evening[2],1)>mid(clear[2],1)+trunk.s*.51);
+// The depth pass in beforeView uses a westward sun and negative-Z cast
+// in both exposures. Check the exact tapered stem endpoints as well as
+// the irregular crown centre; a sign error in either must be visible.
+const lightSlopes=[[.66,-.55],[1.22,-.69]];
+const crownHeight=(4.04+.52*noise(idxTree,67))*trunk.s;
+for(const axis of [0,1]){
+ const root=axis===0?trunk.x:trunk.z;
+ [clear,evening].forEach((stamps,phase)=>{
+  const tip=mid(stamps[1].slice(2),axis);
+  assert(Math.abs(tip-root-3.13*trunk.s*lightSlopes[phase][axis])<1e-9,'stem must follow hdSlope');
+ });
+ const moved=mid(evening[2],axis)-mid(clear[2],axis);
+ const expected=(lightSlopes[1][axis]-lightSlopes[0][axis])*crownHeight;
+ assert(Math.abs(moved-expected)<.12*trunk.s,'the crown follows the same sun in both axes');
+}
 assert(cast(site.trees[0],0,false).length<=5);
 assert(read('atlas').includes("software&&campusID==='haidian'&&window.BuptHaidianPrecinct?.canvasTreeShade"));
 console.log('Haidian fallback: shaded trunks, canopy alignment, avenue paving, day and dusk verified.');

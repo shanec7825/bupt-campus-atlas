@@ -13,6 +13,8 @@ const fenceRuns=[
 ];
 const lake={x:-115,z:432,rx:66,rz:33};
 const bridge={x:-116,w:4.8};
+const trail=root.BuptWindTrail||(typeof require==='function'?require('./windfield-trail.js'):null);
+const jump=trail?.jump;
 const TAU=2*Math.PI;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const lakeDistance=(x,z)=>Math.hypot((x-lake.x)/lake.rx,(z-lake.z)/lake.rz);
@@ -55,6 +57,8 @@ const routes = [
  {w:2.3,walkingOnly:true,c:'#c9b697',line:spline([[28,548],[36,523],[57,499],[87,489],[113,495],[128,513],[111,525],[100,516],[101,510]])},
  {w:3.2,c:'#ae9e7e',line:spline([[-227,393],[-273,378],[-319,389],[-356,425],[-386,471],[-358,523],[-305,538],[-233,517],[-168,503]])},
  {w:4.8,c:'#8e7965',bridge:true,line:[[-116,381],[-116,508]]},
+ ...(trail?[{w:3.6,c:'#b99668',line:spline([[38,317],[31,327],[17,349],[22,370],[29,377],[35,379]])},
+   {w:3.1,c:'#b99668',line:spline([[121,427],[115,424],[106,416],[99,414],[94,414]])}]:[]),
 ];
 const grid=new Map(),cell=28, key=(x,z)=>x+4096*z;
 for(const r of routes)for(let k=1;k<r.line.length;k++){
@@ -66,7 +70,7 @@ for(const r of routes)for(let k=1;k<r.line.length;k++){
   }
 }
 function distance(x,z){
- let d=Infinity;
+ let d=trail?.clearance(x,z)??Infinity;
  for(const {a,ox,oz,len,r} of grid.get(key(Math.floor(x/cell),Math.floor(z/cell)))||[]){
   const t=clamp(((x-a[0])*ox+(z-a[1])*oz)/len,0,1);
   d=Math.min(d,Math.hypot(x-a[0]-ox*t,z-a[1]-oz*t)-r.w*.5);
@@ -78,6 +82,7 @@ const points=[
  spot('芦镜湖 · 木桥','Reedmere',-116,390.75,180,'别急着过桥，湖对面的松林与浅滩要绕半圈才能看全。'),
  {...spot('风铃坡 · 回望校园','Windbell Rise',101,510,0,'沿坡小路步行登顶，北向回望校园；耳边只有风。'),walkingOnly:true,pitch:-.12},
  spot('白桦野地','Birchfold',-356,425,210,'穿过疏林进入一片与校内尺度完全不同的草地。'),
+ ...(trail?[spot('燕脊 · 山地环线','Swallow Ridge',trail.start.x,trail.start.z,90,'沿双旗出发，三道起伏后切入倾斜弯道。按 B 骑行、T 进入带导向的环线，K 试跳。')]:[]),
 ];
 function install(c){
  if(c.windPark)return;
@@ -93,6 +98,7 @@ function install(c){
   [-22,296,32,28,39],[29,293,22,39,20],[-104,357,38,32,20],
   [-151,394,30,23,19],[-78,395,27,19,18],[-143,486,32,22,22],
   [-342,430,40,42,77],[-386,435,27,56,43],
+  [86,357,42,15,9],[143,442,38,12,7],[62,443,37,11,6],
   [-122,392,5.3,5,8],[-106,393,7,4,7],[-128,477,5,6,7],[-106,482,9,10,8],
   [-313,458,24,33,34],[-410,477,26,33,31],[-367,479,12,16,15],[-381,467,11,12,12],
  [-309,365,83,41,45],[-288,500,123,48,58],[-161,332,77,33,28],[151,337,102,52,38],[224,500,54,65,34],[-11,560,72,30,18]];
@@ -425,6 +431,7 @@ function geometry({box,flat,tri,quad,noise,shade,slab,mat,lowPoly},variant='orig
    }
   });
  }
+ trail?.geometry({box,flat,tri,quad,noise,shade,slab,mat,lowPoly},variant);
  // A few low groups of weathered gravel sit over the worn verges only.
  // Flat triangles do not add more collision boxes or catch a tyre.
  mat(60,()=>{
@@ -563,7 +570,7 @@ function geometry({box,flat,tri,quad,noise,shade,slab,mat,lowPoly},variant='orig
  const buds=autumn?['#f6ce69','#f5e2b2','#dc8339','#d8ba4d']:['#e5bd4f','#f4eed5','#ac99c9','#ee946d'];
  function tuft(x,z,seed,reach,bloom,n){
   if(z<254||lakeDistance(x,z)<1.036||distance(x,z)<.12||hypot(x-101,z-510)<3.32)return;
-  const y=terrain(x,z)+.016;
+  const y=terrain(x,z)+(trail?.height(x,z)||0)+.016;
   if(plants){
    const k=bloom?10:noise(seed,903)>.45?9:8;
    plants.spray(k,66,x,y-.048,z,.84+reach*.95,reach*1.54,seed,.88+.27*noise(seed,261),2,.048);
@@ -607,6 +614,48 @@ function geometry({box,flat,tri,quad,noise,shade,slab,mat,lowPoly},variant='orig
   }
  });
 
+ if(trail){
+  // Small, asymmetric screens across the infield let the opposite lane
+  // appear and disappear behind the trees. Keep a clear camera apron
+  // on both sides of the jump line and leave the horizon to the west.
+  mat(60,()=>{
+   for(const [cx,cz,rx,rz,n] of [
+    [161,398,11,19,17],[128,448,22,8,17],[77,358,22,9,19],
+    [40,403,15,9,14],[101,398,18,5,12],[-6,399,8,14,13],
+    [62,439,14,4,7],[87,450,7,3,4]
+   ])for(let i=0;i<n;i++){
+    const k=cx*41+i*7.21,a=k*2.39996,r=sqrt(noise(k,7));
+    const x=cx+rx*r*cos(a),z=cz+rz*r*sin(a);
+    if(distance(x,z)<4.6||lakeDistance(x,z)<1.08||terrain(x,z)>.03)continue;
+    const h=(.7+.65*noise(k,22))*(9.2-3.4*r);
+    spruce(x,0,z,h,k);
+    if(i%3!==0)stone(x+.46,-.055,z-.27,.4+.71*noise(k,18),.41+.59*noise(k,15),k,5);
+    if(plants)plants.spray(14,66,x-.82,-.043,z+.57,2.58,1.62,k,.81+.25*noise(k,4),2,.08,.15,85);
+   }
+   // Knee-high clumps rooted on the actual slope. The dark outer
+   // shoulders make the timing of a slide readable at full speed.
+   const spacing=plants?.soft ? .98 : .68;
+   for(const side of [-1,1])for(let t=0;t<trail.length;t+=spacing){
+    const k=t+side*331,a=t+.32*noise(k,73),w=side*(3.92+1.08*noise(k,11));
+    const p=trail.at(a,w);
+    if(distance(p.x,p.z)<.21)continue;
+    const h=.16+.25*noise(k,77)+.09*sin(t*.84);
+    tuft(p.x,p.z,k,h,!winter&&sin(t*.23+side)>0.32&&noise(t,7)>.23,4);
+    if(noise(k,6)>.76){
+     const q=trail.at(a,side*(6.57+1.69*noise(k,21)));
+     if(distance(q.x,q.z)<.45)continue;
+     const y=trail.height(q.x,q.z)-.045;
+     if(plants)plants.spray(14,66,q.x,y,q.z,1.24+.8*noise(k,19),.58+.69*noise(k,26),k,.74+.24*noise(k,8),2,.05,.17,54);
+     if(noise(k,24)>.69)stone(q.x,y,q.z,.33+.61*noise(k,97),.19+.43*noise(k,86),k,5);
+    }
+   }
+   const axis=trail.jump;
+   for(const side of [-1,1])for(let i=0;i<76;i++){
+    const k=i+side*211,x=axis.x+2-i*.37,z=axis.z+side*(3.77+2.29*noise(k,91));
+    tuft(x,z,k,.19+.24*noise(k,67),!winter&&noise(k,11)>.6,4);
+   }
+  });
+ }
  if(plants){
   // Long, low islands of seed grass and cinquefoil carry the shallow
   // contours around the lake out to the treeline. The wheels still follow
@@ -669,6 +718,7 @@ function map(ctx,x,z,s){
  ctx.fill();
  ctx.lineCap='round';ctx.lineJoin='round';
  for(const r of routes){ctx.strokeStyle=r.c;ctx.lineWidth=Math.max(1,r.w*s);ctx.beginPath();r.line.forEach((p,i)=>i?ctx.lineTo(x(p[0]),z(p[1])):ctx.moveTo(x(p[0]),z(p[1])));ctx.stroke();}
+ trail?.map(ctx,x,z,s);
  ctx.lineWidth=1;ctx.strokeStyle='#c4b8a2';
  for(const [a,b,c,d] of fenceRuns){ctx.beginPath();ctx.moveTo(x(a),z(b));ctx.lineTo(x(c),z(d));ctx.stroke()}
  ctx.restore();
@@ -845,7 +895,7 @@ function decorateLife(life){
  }
 }
 const deckLift=(x,z)=>Math.abs(x-bridge.x)<2.45?
- .027*clamp(Math.min(z-392.4,473-z)*1.25,0,1):0;
+ .027*clamp(Math.min(z-392.4,473-z)*1.25,0,1):trail?.height(x,z)||0;
 
 // Portable renderer: pin three scales of gravel and straw to world space.
 // A local tangent follows the crest, so these details move with the path,
@@ -953,11 +1003,11 @@ const skyFragment=`
    time=climate.y*.0038*step(.5,climate.x);
    ice=step(1.5,climate.x);
   #endif
-  vec3 source=normalize(mix(vec3(.63,.395-.065*ice,.55),vec3(-1.36,.245,.69),dusk));
+  vec3 source=normalize(mix(vec3(shaheScene>.5?.63:-.66,.395-.065*ice,.55),vec3(shaheScene>.5?-1.36:-1.22,.245,.69),dusk));
   float light=max(0.,dot(source,ray));
   float beam=pow(light,5.);
-  vec3 haze=mix(vec3(.905,.866,.781),vec3(.93,.675,.502),dusk);
-  vec3 zenith=mix(vec3(.245,.398,.573),vec3(.166,.266,.421),dusk);
+  vec3 haze=mix(vec3(.916,.889,.827),vec3(.93,.675,.502),dusk);
+  vec3 zenith=mix(vec3(.251,.414,.601),vec3(.166,.266,.421),dusk);
   haze=mix(haze,vec3(.892,.893,.886),ice*.68);
   zenith=mix(zenith,vec3(.325,.468,.616),ice*.48);
   vec3 horizon=mix(haze,zenith,1.-exp(-3.56*elev));
@@ -977,13 +1027,13 @@ const skyFragment=`
   float cloud=smoothstep(.438,.602,bank)*smoothstep(.025,.197,elev);
   float loft=.6*n(sky*vec2(1.13,3.11)+time*.73)+.4*n(v*.391);
   vec3 iceLight=mix(vec3(.979,.948,.903),vec3(1.,.82,.648),dusk);
-  vec3 cold=mix(vec3(.511,.567,.661),vec3(.334,.39,.524),dusk);
+  vec3 cold=mix(vec3(.568,.631,.717),vec3(.334,.39,.524),dusk);
   vec3 under=mix(cold,iceLight,.13+.17*curl0+.10*small+.19*beam);
   vec3 body=mix(iceLight,under,smoothstep(.486,.657,bank));
   vec3 rim=vec3(1.,.76,.43)*(.31+.85*dusk)*beam;
   body+=rim*(1.-smoothstep(.52,.68,bank));
   vec3 skyColor=mix(horizon,iceLight,.28*smoothstep(.49,.78,loft));
-  skyColor=mix(skyColor,body,cloud*(.94-.23*beam));
+  skyColor=mix(skyColor,body,cloud*(.848-.20*beam));
   skyColor+=mix(vec3(1.,.88,.64),vec3(1.,.71,.42),dusk)*
     (.18*pow(light,153.)+.32*pow(light,703.)+1.22*smoothstep(.999922,.999968,light))*(1.-.67*cloud);
   gl_FragColor=vec4(skyColor,1.);
@@ -1026,6 +1076,6 @@ const haze=`
   }
  }
 `;
-const api={atmosphere,skyVertex,skyFragment,haze,install,geometry,fragment,projectedGrit,decorateLife,deckLift,lakeBlocked,blocked,trailhead,height:slope,isTrack:(x,z)=>z>252&&distance(x,z)<.09,map,points,campusBox,worldBox,fenceRuns,routes,lake,bridge};
+const api={clearance:distance,atmosphere,skyVertex,skyFragment,haze,install,geometry,fragment,projectedGrit,decorateLife,deckLift,lakeBlocked,blocked,trailhead,height:slope,isTrack:(x,z)=>z>252&&distance(x,z)<.09,map,points,campusBox,worldBox,fenceRuns,routes,lake,bridge,jump,trail};
 root.BuptWindPark=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);

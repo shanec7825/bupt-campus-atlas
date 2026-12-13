@@ -138,6 +138,7 @@
   if(!mirror||mirror.length<4*w*h)return false;
   const frame=rippleFrame??(rippleFrame=ink.createImageData(W,H));
   const data=frame.data,noise=meadow()[0];
+  const park=c.z>300;
   const fx=w/W,fy=h/H,fl=H*.5*c.F;
   for(let j=start;j<end;j++){
    const v=(H*.5-j-.5)/fl,dy=c.front[1]+v*c.up[1];
@@ -150,7 +151,7 @@
    const dx=step*c.side[0],dz=step*c.side[2];
    let x=c.x+depth*(c.front[0]+v*c.up[0])+s*c.side[0];
    let z=c.z+depth*(c.front[2]+v*c.up[2])+s*c.side[2];
-   const fres=1+dy/Math.sqrt(1+v*v),reflection=.29+.5*fres*fres*fres;
+   const fres=1+dy/Math.sqrt(1+v*v),reflection=park?.343+.506*fres*fres:.29+.5*fres*fres*fres;
    const attenuation=(moving?.81:1)*min(1,max(.28,1.16-depth*.033));
    const sx=w*.0084*attenuation,sy=h*.0277*attenuation;
    const water=1-reflection;
@@ -176,9 +177,12 @@
     const B=l*mirror[o+2]+r*mirror[o+6]+u*mirror[t+2]+d*mirror[t+6];
     const sun=max(0,rill+small-.39);
     const shine=attenuation*(wind*8+small*15+rill*18+fine*15+sun*sun*164*fres);
-    data[q]=water*((c.z>300?(dusk?52:49):dusk?55:73)+wind*11)+R*reflection*.964+shine;
-    data[q+1]=water*((c.z>300?(dusk?91:119):dusk?77:100)+wind*17)+G*reflection*.987+shine;
-    data[q+2]=water*((c.z>300?(dusk?102:123):dusk?62:65)+wind*13)+B*reflection*(dusk?.93:.845)+shine*(dusk?.8:1.03);
+    // The fictional lake mirrors the same silver sky as the campus. Its
+    // deeper water is cool ink, distinct from Shahe's green shallow basins.
+    const glint=park?max(0,sun*1.26+.046)*fres:0;
+    data[q]=water*((park?52:dusk?55:73)+wind*11)+R*reflection*.964+shine+glint*39;
+    data[q+1]=water*((park?(dusk?68:85):dusk?77:100)+wind*17)+G*reflection*.987+shine+glint*30;
+    data[q+2]=water*((park?(dusk?82:93):dusk?62:65)+wind*13)+B*reflection*(park?.976:dusk?.93:.845)+shine*(dusk?.8:1.03)+glint*19;
     data[q+3]=255;
    }
   }
@@ -200,9 +204,9 @@
   const g=tex.getContext('2d',{willReadFrequently:true});
   if(!g||typeof g.drawImage!=='function'||!g.createLinearGradient||!out.clip)return;
   const sky=g.createLinearGradient(0,0,0,h);
-  sky.addColorStop(0,dusk?'#e7ac7a':'#9ec0d0');
-  sky.addColorStop(.52,dusk?'#c29c83':'#7ea4bb');
-  sky.addColorStop(1,dusk?'#998579':'#779fb7');
+  sky.addColorStop(0,dusk?'#e7ac7a':park?'#d1d3d2':'#9ec0d0');
+  sky.addColorStop(.52,dusk?'#c29c83':park?'#b6c4cc':'#7ea4bb');
+  sky.addColorStop(1,dusk?'#998579':park?'#899db0':'#779fb7');
   g.fillStyle=sky;g.fillRect(0,0,w,h);
   const a=c.front,b=c.side,u=c.up,half=w*.5,base=h*.5,f=base*c.F;
   let first=height,last=0;
@@ -998,3 +1002,4 @@ vec3 shaheSurface(vec3 c,vec2 p,float d){
 `;
  }
 })();
+

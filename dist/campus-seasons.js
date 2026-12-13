@@ -11,11 +11,11 @@
   {title:'秋景参照 · 北邮后勤处｜两校区银杏季',url:'https://hq.bupt.edu.cn/info/1009/1647.htm'},
   {title:'冬景参照 · 北邮后勤处｜校园道路与台阶清雪',url:'https://hq.bupt.edu.cn/info/1009/1680.htm'}
  ];
- const autumnGold=['#b79632','#cca735','#d6ad31','#b6772f','#c58930','#e3b33d'];
- const autumnOak=['#787734','#847e34','#8b7737','#976033','#a6542b','#8b602d'];
- const evergreen=['#395747','#405b42','#5e6c3c','#425c37','#466442','#535f35'];
+ const autumnGold=['#b48a43','#caa158','#cfac53','#aa6d40','#c08944','#dab256'];
+ const autumnOak=['#757b4d','#85834a','#91824c','#986343','#ab6241','#876038'];
+ const evergreen=['#38544b','#425848','#5b6845','#405441','#426048','#505c40'];
  const palette={
-  autumn:['#395741','#536537','#797a35','#bc9b2e','#c8832e'],
+  autumn:['#385448','#51613f','#788048','#ba9344','#bf7738'],
   winter:['#344a42','#3e5648','#47594a','#564839','#6e4d38']
  };
  let current='autumn', rebuild, site, winter=false, soft=false, dusk=false;
@@ -51,10 +51,10 @@
  // A horizontally repeating, procedurally painted cirrus layer. The sky
  // strips occupy real space on the horizon, so turning never shuffles them.
  const skies={
-  autumn:[['#386e9f','#a0bfd1','#efddbd','#ffe6aa'],['#354966','#a89095','#f7b075','#ffbe76']],
-  winter:[['#5d88ab','#bad1df','#ece9dd','#fff3de'],['#374a71','#888ca9','#eeb5a6','#ffb69b']]
+  autumn:[['#507ba1','#aebfcd','#f3e4c9','#ffeba7'],['#354863','#a5939a','#f2bc85','#ffc17f']],
+  winter:[['#6487aa','#becfdf','#f0ebe0','#fff3de'],['#374a71','#888ca9','#eeb5a6','#ffb69b']]
  };
- const stratus=new Map();
+ const stratus=new Map(), cloudPaint=new Map();
  function cirrus(){
   if(!document.createElement)return '';
   const key=current+dusk;
@@ -86,6 +86,7 @@
    px[idx+3]=amount*veil*(winter?117:101);
   }
   g.putImageData(frame,0,0);
+  cloudPaint.set(key,tex);
   const uri='url("'+tex.toDataURL()+'")';stratus.set(key,uri);return uri;
  }
  let lastSky;
@@ -119,8 +120,8 @@
   const shift=Math.round(tilt*height);
   // Project a fixed sun into this camera, with azimuth opposing the
   // render backend's existing shadow slope. Turning away hides it.
-  const u=soft?(dusk?-1.02:-.48):site==='shahe'?(dusk?-1.36:.63):(dusk?-1.22:-.66);
-  const v=soft?(dusk?-.50:-.25):(dusk?.69:.55);
+  const u=site==='shahe'?(dusk?-1.36:.63):(dusk?-1.22:-.66);
+  const v=dusk?.69:.55;
   const y=dusk?.245:winter?.33:.395;
   const d=sin(a)*u-cos(a)*v,front=cos(p)*d+sin(p)*y;
   const scale=.5*focal/max(.001,front);
@@ -134,6 +135,38 @@
    el.style.setProperty('--horizon',(50+100*tilt).toFixed(2)+'%');
    el.style.setProperty('background-position','0 0,'+offset+'px '+shift+'px,0 0,0 0');
    lastSky=key;
+  }
+ }
+ // Keep transparent CSS as fallback when a lightweight embedded view has no
+ // drawImage or radial gradients. The same cloud strip follows view yaw; it
+ // isn't regenerated each frame or composited over architecture.
+ function paintSky(g,c,width,height){
+  if(current==='original'||!g?.createRadialGradient||!g.drawImage||!g.fillRect)return;
+  if(!cloudPaint.has(current+dusk))cirrus();
+  const sky=cloudPaint.get(current+dusk);if(!sky)return;
+  const t=skies[current][+dusk],cx=width*.5,cy=height*.5,base=cy*c.F;
+  const u=site==='shahe'?(dusk?-1.36:.63):(dusk?-1.22:-.66),v=dusk?.69:.55;
+  const sunY=dusk?.245:winter?.33:.395;
+  const f=c.front[0]*u+c.front[1]*sunY+c.front[2]*v;
+  const x=cx+base*(c.side[0]*u+c.side[2]*v)/f;
+  const y=cy-base*(u*c.up[0]+sunY*c.up[1]+v*c.up[2])/f;
+  const horizon=cy+base*c.front[1]/max(.001,c.up[1]);
+  if(horizon<-height*.14)return;
+  const h=min(height,max(0,horizon+height*.12));
+  const grad=g.createLinearGradient(0,horizon-.67*height,0,horizon+.048*height);
+  grad.addColorStop(0,t[0]);grad.addColorStop(.69,t[1]);grad.addColorStop(1,t[2]);
+  g.fillStyle=grad;g.fillRect(0,0,width,h);
+  const yaw=Math.atan2(c.front[0],-c.front[2]);
+  const w=max(1.82*width,1.7*height),left=-fract(yaw/TAU)*w;
+  for(let i=left;i<width;i+=w)g.drawImage(sky,i,horizon-.61*height,w,height*.61);
+  if(f>.011&&x>-width&&x<2*width&&y>-height&&y<2*height){
+   const R=max(width*.32,height*.44);
+   const sunlight=g.createRadialGradient(x,y,0,x,y,R);
+   sunlight.addColorStop(0,'#fffce8');sunlight.addColorStop(.017,'#fffce8');
+   sunlight.addColorStop(.029,dusk?'#ffdda9cb':'#fff1cbbd');
+   sunlight.addColorStop(.23,dusk?'#fead7883':'#fff7e16a');
+   sunlight.addColorStop(1,dusk?'#feb48300':'#fff7e100');
+   g.fillStyle=sunlight;g.fillRect(0,0,width,h);
   }
  }
  function begin(id,isDusk,software,el){
@@ -196,7 +229,7 @@
   const bark=['#655544','#56493d','#51483d','#796e61'][i%4];
   // Re-use the illumination slope when the fallback has no shadow map.
   const shadow=(a,b,r)=>{
-   const k=dusk?1.02:.48,m=dusk?.50:.25;
+   const k=site==='shahe'?(dusk?1.36:-.63):(dusk?1.22:.66),m=dusk?-.69:-.55;
    const A=[a[0]+k*a[1],a[2]+m*a[1]],B=[b[0]+k*b[1],b[2]+m*b[1]];
    const dx=B[0]-A[0],dz=B[1]-A[1],l=hypot(dx,dz)||1,X=r*dz/l,Z=r*dx/l;
    mark([[A[0]-X,A[1]+Z],[A[0]+X,A[1]-Z],[B[0]+X*.46,B[1]-Z*.46],[B[0]-X*.46,B[1]+Z*.46]],.25);
@@ -446,7 +479,7 @@
     const light=.922+.139*base[1];
     return [.856*light,.891*light,.912*light];
    }
-   return [base[0]*1.105+.045,base[1]*.923,base[2]*.86];
+   return [base[0]*1.073+.032,base[1]*.968,base[2]*.952+.008];
   }
   if(winter&&m===7)return [.294,.409,.452];
   if(winter&&m===2)return [base[0]*.91,base[1]*.96,base[2]*1.015];
@@ -471,7 +504,7 @@
    }
   }else for(let i=0;i<px.length;i+=4){
    const gold=min(max(.08,(px[i+1]-px[i+2])*.007),.57);
-   px[i]+=gold*56;px[i+1]-=gold*12;px[i+2]-=gold*16;
+   px[i]+=gold*46;px[i+1]-=gold*7;px[i+2]+=gold*7;
   }
  }
  // The software backend paints each lobe once, at its original world
@@ -505,21 +538,218 @@
   for(let j=0,i=0;j<out.length;j+=4,i+=3){
    const density=mask[i];
    if(!density)continue;
-   const k=mask[i+1]*255,frost=winter?mask[i+2]:0;
-   out[j]=mix(k*colour[0],217,frost);
-   out[j+1]=mix(k*colour[1],226,frost);
-   out[j+2]=mix(k*colour[2],233,frost);
+   // The lower canopy is lit by the sky, not by a darker version of gold.
+   // Compress only the very bright sunlit tips, retaining the silhouette.
+   const raw=mask[i+1],k=255*(raw-.47*max(0,raw-1.07)),frost=winter?mask[i+2]:0;
+   const cool=min(1,max(0,1.01-raw)*1.2),warm=max(0,raw-1.06);
+   out[j]=mix(k*colour[0]+3*cool+9*warm,217,frost);
+   out[j+1]=mix(k*colour[1]+10*cool+6*warm,226,frost);
+   out[j+2]=mix(k*colour[2]+18*cool+4*warm,233,frost);
    out[j+3]=255*density;
   }
   g.putImageData(tex,0,0);
   return true;
  }
+ // Bake the canopy occupancy on the ground once, from the actual foliage
+ // emitted by the scene. Quarter-strength translucent edges keep a cool,
+ // dappled penumbra without baking shadows into the roads themselves.
+ let shelter,paintMask,roadTile,paperMask;
+ function startExposure(bounds){
+  shelter=null;
+  if(!soft||!bounds)return;
+  const [l,t,r,b]=bounds, w=Math.ceil((r-l)*2)+64, h=Math.ceil((b-t)*2)+64;
+  if(w*h>4200000||!(w>0&&h>0))return;
+  shelter={map:new Uint8Array(w*h),w,h,l:l-16,t:t-16,
+   dx:site==='shahe'?(dusk?1.36:-.63):(dusk?1.22:.66),dz:dusk?-.69:-.55};
+ }
+ // The library's open cut and raised links cannot be shaded with the
+ // outline of its bounding box. Rasterise the actual roof and mullions
+ // from the shared light vector once per exposure, not once per frame.
+ function castArcade(b,faces,first){
+  if(!shelter)return;
+  const {ceil}=Math;
+  const {dx,dz}=shelter, left=b.x-b.w*.5-19, top=b.z-b.d*.5-14;
+  const scale=6,w=ceil((b.w+38)*scale),h=ceil((b.d+28)*scale);
+  if(!(w*h>0&&w*h<1350000))return;
+  const tex=new Uint8Array(w*h);
+  const U=new Float32Array(4),V=new Float32Array(4);
+  for(let i=first;i<faces.length;i++){
+   const face=faces[i],ps=face.p,n=ps.length;
+   if(face.leaf!==undefined||face.shadow!==undefined||n>4||n<3)continue;
+   let lo=h,hi=0,rise=0;
+   for(let a=0;a<n;a++){
+    const p=ps[a],y=p[1]-.031;
+    rise=max(rise,y);
+    U[a]=(p[0]+dx*y-left)*scale;
+    V[a]=(p[2]+dz*y-top)*scale;
+    lo=min(lo,V[a]);hi=max(hi,V[a]);
+   }
+   if(rise<.38||hi-lo<.25)continue;
+   for(let y=max(0,ceil(lo));y<hi;y++){
+    let x0=w,x1=0;
+    for(let a=0,e=n-1;a<n;e=a++)if((V[e]>y)!==(V[a]>y)){
+     const q=U[e]+(U[a]-U[e])*(y-V[e])/(V[a]-V[e]);
+     x0=min(x0,q);x1=max(x1,q);
+    }
+    if(x1>x0)tex.fill(255,w*y+max(0,ceil(x0)),w*y+min(w,ceil(x1)));
+   }
+  }
+  shelter.arcade={tex,w,h,scale,left,top};
+ }
+ function canopy(x,y,z,r){
+  if(!shelter||y<1.3||r<.3)return;
+  const {map,w,h,l,t,dx,dz}=shelter;
+  const u=(x+y*dx-l)*2, v=(z+y*dz-t)*2, radius=r*2.4+1.73;
+  const left=max(0,floor(u-radius)),right=min(w-1,floor(u+radius)),bot=min(h-1,floor(v+radius));
+  for(let j=max(0,floor(v-radius));j<=bot;j++)for(let i=left;i<=right;i++){
+   const rr=((i-u)*(i-u)+(j-v)*(j-v))/(radius*radius);
+   if(rr<1){
+    const k=i+j*w;
+    map[k]=min(223,map[k]+(1-rr)*93);
+   }
+  }
+ }
+ // A small ink tile carries stone aggregate and sky-facing patches at
+ // three different scales. World-space lookup makes the marks stay put
+ // when the rider stops, pivots or walks back over a spot.
+ function grains(){
+  if(roadTile)return roadTile;
+  const ring=256,base=new Float32Array(ring*ring),edge=ring-1;
+  let salt=93507263;
+  for(let i=0;i<base.length;i++){
+   salt=(Math.imul(salt,1664525)+1013904223)|0;
+   base[i]=(salt>>>8)/16777216-.5;
+  }
+  const read=(x,y)=>base[((y&edge)<<8)+(x&edge)];
+  const ink=(x,y,s)=>{
+   const a=x/s,b=y/s,i=floor(a),j=floor(b),n=256/s-1;
+   return mix(mix(read(i,j),read((i+1)&n,j),a-i),
+    mix(read(i,(j+1)&n),read((i+1)&n,(j+1)&n),a-i),b-j);
+  };
+  const out=roadTile=new Float32Array(ring*ring);
+  for(let y=0,k=0;y<ring;y++)for(let x=0;x<ring;x++,k++){
+   out[k]=.42*base[k]+.36*ink(x,y,4)+.37*ink(x,y,16)+.29*ink(x,y,32);
+  }
+  return out;
+ }
+ function paperRoad(g,c,ground,width,height,moving,bridge){
+  if(!document.createElement||!g.drawImage||!g.clip||!g.save||!ground.length||c.y>9||c.y<.1)return;
+  const {round}=Math;
+  const key=site==='shahe',deck=key&&bridge&&c.z>363&&c.z<503&&abs(c.x-bridge.x)<25;
+  const west=!key&&c.x<-189&&abs(c.z)<39, lane=!key&&c.x<20&&c.x>-204&&abs(c.z)<25;
+  const court=key&&c.x>14&&c.x<155&&c.z<-60&&c.z>-104;
+  const shade=shelter?.arcade,arcade=shade&&c.x>shade.left-38&&c.x<shade.left+shade.w/shade.scale+38&&
+   c.z>shade.top-38&&c.z<shade.top+shade.h/shade.scale+38?shade:null;
+  const polys=[];
+  let y0=height,y1=0;
+  for(const q of ground){
+   const f=q.raw,m=f.material;
+   if(f.shadow!==undefined||f.extent<.32||q.d-f.extent>48)continue;
+   if(!(m===2||m===3||m===4||!key&&(m>=16.5&&m<17.5||m===27)||
+     deck&&m===11&&f.z>390&&f.z<475||court&&m===0&&f.y>=.028&&f.y<.035&&abs(f.z+83)<19))continue;
+   let hi=0,lo=height,A=0,a=q.screen.at(-1);
+   for(const b of q.screen){
+    hi=max(hi,b[1]);lo=min(lo,b[1]);A+=a[0]*b[1]-b[0]*a[1];a=b;
+   }
+   if(hi<0||lo>height||abs(A)<16)continue;
+   polys.push({points:q.screen,ccw:A<0});
+   y0=min(y0,lo);y1=max(y1,hi);
+  }
+  if(!polys.length)return;
+  const k=min(1,(moving?270:798)/max(width,height)),w=max(1,round(width*k)),h=max(1,round(height*k));
+  const l=max(0,floor(y0*k)),r=min(h,Math.ceil(y1*k));
+  if(r<=l)return;
+  const tex=paperMask??(paperMask=document.createElement('canvas'));
+  if(tex.width!==w||tex.height!==h){tex.width=w;tex.height=h;paintMask=null}
+  const paint=tex.getContext('2d');if(!paint?.createImageData||!paint.putImageData)return;
+  const frame=paintMask??(paintMask=paint.createImageData(w,h)),data=frame.data;
+  const tile=grains(),f=h*.5*c.F,fx=c.front[0],fz=c.front[2];
+  const slope=key?(dusk?1.36:-.63):(dusk?1.22:.66),depthSlope=dusk?-.69:-.55;
+  const railOffset=deck?Math.sign(slope)*(bridge.w*.5-.1):0;
+  const map=shelter?.map, w0=shelter?.w, h0=shelter?.h;
+  const frost=winter?.74:1;
+  // Inverse project one row at a time onto its floor. A fixed light with a
+  // broad lobe gives a broken sheen, never a second sun stuck to the camera.
+  for(let j=l;j<r;j++){
+   const v=(h*.5-j-.5)/f,dy=c.front[1]+v*c.up[1];
+   const d=((deck?.048:.02)-c.y)/min(-.0001,dy);
+   if(d>69||d<.05){data.fill(0,j*w*4,(j+1)*w*4);continue}
+   const fine=max(0,1-d/23),near=min(1,(69-d)/38);
+   const step=d/f,s=(.5-w*.5)*step;
+   const dx=step*c.side[0],dz=step*c.side[2];
+   let x=c.x+d*(fx+v*c.up[0])+s*c.side[0],z=c.z+d*(fz+v*c.up[2])+s*c.side[2];
+   for(let i=0,q=j*w*4;i<w;i++,q+=4,x+=dx,z+=dz){
+    const t=tile[((floor(z*9.4-x*3.9)&255)<<8)+(floor(x*9.4+z*3.9)&255)];
+    const grit=tile[((floor(z*76.3)&255)<<8)+(floor(x*80.9)&255)];
+    const brush=tile[((floor(z*29.7+x*9.5)&255)<<8)+(floor(x*29.7-z*9.5)&255)];
+    const u=x-c.x,b=z-c.z,sun=max(0,-u*slope-b*depthSlope);
+    const spec=sun*sun/((u*u+b*b+.1)*(slope*slope+depthSlope*depthSlope));
+    const sheen=spec*spec*(.5+min(.5,t+.062))*min(1,d*.31);
+    let wash=3+(t*35+brush*25+grit*44)*(.28+.72*fine)+sheen*30;
+    let cover=0, arch=0;
+    if(deck&&abs(x-bridge.x)<bridge.w*.5&&z>393.2&&z<472.4){
+     const along=(z-393.2)/.3;
+     const throwY=(x-bridge.x+railOffset)/slope;
+     const post=(z-393.2-throwY*depthSlope)/3.6;
+     const bar=min(abs(throwY-.07),abs(throwY-.50),abs(throwY-.91));
+     // The post and three rails leave separate, softened bands. Each is
+     // anchored to its real height and timber spacing in the park model.
+     const penumbra=max(.035,min(.32,step*.76));
+     cover=clamp01((.115-abs(post-round(post))*3.6)/penumbra)*clamp01((1.15-throwY)*12)*clamp01((throwY+.12)*12);
+     cover=max(cover,clamp01((.121+penumbra*.37-bar)/penumbra));
+     wash+=grit*28+sheen*12;
+     wash-=max(0,1-abs(along-round(along))*.30/max(.004,step*.26))*31*fine;
+    }else{
+     if(map){
+      const a=(x-shelter.l)*2,b=(z-shelter.t)*2,i0=floor(a),j0=floor(b);
+      if(i0>=0&&i0<w0-1&&j0>=0&&j0<h0-1){
+       const z0=i0+w0*j0;
+       const pen=mix(mix(map[z0],map[z0+1],a-i0),mix(map[z0+w0],map[z0+w0+1],a-i0),b-j0);
+       cover=pen*(.004+.0035*brush+.0028*t);
+      }
+     }
+     if(west&&x< -198){
+      const pocket=clamp01((x+214)/3.4)*clamp01((-203-x)/3.);
+      cover=max(cover,.91*pocket+.39*clamp01((abs(z)-4)/5)*(.56+t*1.8));
+     }
+     if(lane&&x< -10&&x> -201&&abs(z)<10&&abs(x+83)>8)
+      cover=max(cover,clamp01((abs(z+1.5*sin(x*.8))-1.2)/5.8)*(.27+.89*max(0,t+brush*.36)));
+     if(arcade){
+      const u=(x-arcade.left)*arcade.scale,v=(z-arcade.top)*arcade.scale,I=floor(u),J=floor(v);
+      if(I>=0&&I<arcade.w-1&&J>=0&&J<arcade.h-1){
+       const p=I+J*arcade.w,a=arcade.tex;
+       arch=mix(mix(a[p],a[p+1],u-I),mix(a[p+arcade.w],a[p+arcade.w+1],u-I),v-J)/255;
+       wash-=arch*sheen*30;
+      }
+     }
+    }
+    wash=near*(wash-max(89*min(1,cover)*frost,136*arch));
+    const positive=wash>=0;
+    data[q]=positive?252:29;data[q+1]=positive?(dusk?211:241):46;data[q+2]=positive?(dusk?175:219):66+5*arch;
+    data[q+3]=min(116+arch*63,abs(wash));
+   }
+  }
+  paint.putImageData(frame,0,0,0,l,w,r-l);
+  g.save();
+  try{
+   g.beginPath();
+   for(const {points,ccw} of polys){
+    let j=ccw?points.length-1:0;
+    g.moveTo(points[j][0],points[j][1]);
+    for(let i=1;i<points.length;i++){j+=ccw?-1:1;g.lineTo(points[j][0],points[j][1])}
+    g.closePath();
+   }
+   g.clip();
+   g.drawImage(tex,0,l,w,r-l,0,l*height/h,width,(r-l)*height/h);
+  }finally{g.restore()}
+ }
+ const clamp01=x=>max(0,min(1,x));
  const lights={
-  autumn:[[1.024,1.007,.971],[1.097,.964,.829]],
-  winter:[[.982,.999,1.018],[.921,.912,.989]]
+  autumn:[[1.007,1.,.99],[1.065,.964,.878]],
+  winter:[[.993,1.,1.012],[.933,.919,1.011]]
  };
  const haze={
-  autumn:[[.81,.819,.77],[.901,.667,.479]],
+  autumn:[[.699,.758,.801],[.809,.662,.571]],
   winter:[[.783,.847,.895],[.726,.681,.768]]
  };
  const vertexUniforms='\n#define BUPT_WEATHER\nuniform highp vec3 climate;\n';
@@ -558,8 +788,8 @@
      c=mix(snow,c*vec3(1.25,.83,.78),.58*wear);
     }else{
      float straw=smoothstep(.16,.89,bed+stain*.32);
-     c*=mix(vec3(1.,.986,.935),vec3(1.29,.90,.837),straw);
-     c+=vec3(.058,.014,.001)*straw;
+     c*=mix(vec3(1.,.993,.977),vec3(1.22,.934,.899),straw);
+     c+=vec3(.036,.010,.008)*straw;
     }
    }else if(decid||bush){
     vec2 leavesAt=p+vec2(.58,.79)*vPoint.y;
@@ -571,7 +801,7 @@
      float light=smoothstep(.31,.81,loose);
      c*=.85+.31*light;
      if(autumn&&vColor.r>vColor.g*.925)
-      c+=vec3(.116,.083,.023)*smoothstep(.59,.77,loose);
+      c+=vec3(.075,.068,.026)*smoothstep(.59,.77,loose);
     }
     if(frost){
      float icicle=smoothstep(.528,.728,pod+grain*.067+(vColor.g-.38)*.65);
@@ -596,22 +826,23 @@
    float sunbeam=pow(max(0.,dot(v,normalize(lightDir))),5.);
    if(climate.x>1.5){
     fog=mix(vec3(.783,.847,.895),vec3(.726,.681,.768),dusk);
-    c*=mix(vec3(1.002,.999,1.008),vec3(.851,.937,1.177),dusk);
+    c*=mix(vec3(.993,1.,1.012),vec3(.933,.919,1.011),dusk);
     float luma=dot(c,vec3(.2126,.7152,.0722));
     c=mix(c,vec3(luma),.115)+vec3(.062,.025,.012)*dusk*smoothstep(.47,.91,luma);
     c=mix(c,fog,.168*smoothstep(28.,184.,groundDistance));
    }else{
-    fog=mix(vec3(.81,.819,.77),vec3(.901,.667,.479),dusk);
-    c*=vec3(1.036,1.003,.969);
+    fog=mix(vec3(.699,.758,.801),vec3(.809,.662,.571),dusk);
+    c*=mix(vec3(1.007,1.,.99),vec3(1.065,.964,.878),dusk);
    }
-   c+=vec3(.09,.061,.024)*sunbeam*smoothstep(3.,83.,groundDistance);
+   c+=vec3(.075,.051,.021)*sunbeam*smoothstep(3.,83.,groundDistance);
+   fog+=vec3(.166,.099,.032)*sunbeam;
   }
  `;
  function applyGL(gl,u,time){
   gl.uniform3f?.(u('climate'),modes.indexOf(current),cameraMotion?.matches?0:time,site==='shahe'?1:0);
  }
  window.BuptSeasons={
-  set,bind,begin,pan,sources,skies,crown,register,bank,winterCrown,bankWinter,spray,scatter,curb,leaves,
+  set,bind,begin,pan,paintSky,startExposure,castArcade,canopy,paperRoad,sources,skies,crown,register,bank,winterCrown,bankWinter,spray,scatter,curb,leaves,
   vertexUniforms,vertex,surfaceGL,aerialGL,applyGL,ground,meadow,brush,
   get current(){return current},get winter(){return winter},
   get palette(){return palette[current]},get white(){return lights[current]?.[+dusk]},get haze(){return haze[current]?.[+dusk]}

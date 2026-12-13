@@ -15,7 +15,7 @@
 'use strict';
 const PI=Math.PI,deg=PI/180, cos=Math.cos,sin=Math.sin;
 const pale='#d6d5cd',brick='#974f3d',brick2='#894837',trim='#c2bab0',rail='#7d888d';
-const silver='#c8d1d3';
+const silver='#b8c4c6';
 // Original atlas lettering, drawn as strokes rather than text sprites.
 const letters={
   '北':['3.8,.8 3.8,9.7','.54,4.4 3.66,4.2','.6,8.4 3.7,6.9','6.2,.75 6.06,8.5 6.43,9 8.56,9 9.3,8.4 9.4,6.96','9.45,3.15 6.17,5'],
@@ -62,8 +62,14 @@ function shahe(b,api){
   const [x,,z]=A(r,a,0),count=14;
   for(let i=0;i<count;i++){
    const turn=2*PI/count,l=i*turn,u=l+turn;
-   const v=(theta,h)=>[x+w*cos(theta),h,z+w*sin(theta)];
-   Q(v(l,y),v(u,y),v(u,t),v(l,t),'#e3e1db',.823+.174*sin(l-.50),[cos(l+turn/2),0,sin(l+turn/2)]);
+   const v=(theta,h,offset=0)=>[x+(w+offset)*cos(theta),h,z+(w+offset)*sin(theta)];
+   const n=[cos(l+turn/2),0,sin(l+turn/2)], lit=.85+.14*sin(l-.50);
+   Q(v(l,y),v(u,y),v(u,t),v(l,t),'#d7dad4',lit,n);
+   // The pale external skin reads as cladding, with narrow panel joints
+   // and a grounded base rather than a pure-white extruded cylinder.
+   for(let h=y+.88;h<t-.24;h+=1.47)
+    Q(v(l,h-.008,.003),v(u,h-.008,.003),v(u,h+.009,.003),v(l,h+.009,.003),'#a3aca7',lit*.89,n);
+   if(t-y>10)Q(v(l,y,.006),v(u,y,.006),v(u,y+.24,.006),v(l,y+.24,.006),'#b7beb4',lit*.88,n);
   }
  };
  const strip=(x1,z1,x2,z2,y,c)=>F(X((x1+x2)/2),y,Z((z1+z2)/2),(x2-x1)*K,(z2-z1)*K,c);
@@ -74,10 +80,14 @@ function shahe(b,api){
   Q(v(a,-1,1),v(d,-1,1),v(d,1,1),v(a,1,1),c,1.18);
  };
  // Courtyard paving continues through the building under both bridges.
- strip(220,303,899,436,.029,'#b7b5ae');strip(220,331,898,408,.031,'#cac5ba');
- for(let i=0;i<15;i++)strip(226+i*45,310,227+i*45,429,.034,'#999992');
- strip(218,644,565,720,.031,'#b37159');
- strip(218,440,265,657,.034,'#ac6d55');
+ const paving=api.slab?(x1,z1,x2,z2,y,c,m)=>api.slab(X((x1+x2)/2),y,Z((z1+z2)/2),(x2-x1)*K,(z2-z1)*K,c,m):strip;
+ paving(220,303,899,436,.029,'#b7b4ad','plaza');
+ paving(220,331,898,408,.032,'#c4beb1','plaza');
+ // Wide joints still convey the plan at a distance. The paving material
+ // resolves the much smaller slab grid underfoot without extra geometry.
+ for(let i=0;i<15;i++)strip(226+i*45,310,226.30+i*45,429,.037,'#a4a098');
+ paving(218,644,565,720,.031,'#af755e','walk');
+ paving(218,440,265,657,.034,'#aa705b','walk');
  for(let j=0;j<36;j++){
   const a=3+j*1.89,d=a+1.89;
   ring(79,311,a,d,.028,'#c4c1b7');
@@ -169,10 +179,20 @@ function shahe(b,api){
  function glazing(a,d,y,t,n,norm,colour){
   const at=(f,s)=>[a[0]+f*(d[0]-a[0])+norm[0]*s,a[1]+f*(d[1]-a[1])+norm[2]*s];
   for(let i=0;i<n;i++){
-   wall(at(i/n,0),at((i+1)/n,0),y,t,S(colour,.95+.11*N(i,y)),norm);
-   wall(at(i/n,.36),at((i+.037)/n,.36),y,t,silver,norm);
-   wall(at(i/n,.29),at((i+1)/n,.29),t-.12,t,silver,norm);
-   wall(at(i/n,.29),at((i+1)/n,.29),y+(t-y)*.58,y+(t-y)*.58+.073,'#8b9ea3',norm);
+   const f=(t)=>at((i+t)/n,0);
+   const split=y+(t-y)*.58, upper=S(colour,.98+.12*N(i,y)), lower=S(colour,.88+.14*N(i+31,y));
+   wall(f(0),f(1),y,split,lower,norm);
+   wall(f(0),f(1),split,t,upper,norm);
+   // Occasional inset opening casements are visible in the inner-street
+   // reference. This is not a claim about exactly which bays are open.
+   if(t-y>2.4&&N(i+53,y+11)>.74){
+    const lo=y+(t-y)*.16,hi=split-.12;
+    wall(at((i+.57)/n,.14),at((i+.89)/n,.14),lo,hi,'#53686f',norm);
+    wall(at((i+.60)/n,.20),at((i+.86)/n,.20),lo+.041,hi-.045,'#415860',norm);
+   }
+   wall(at(i/n,.36),at((i+.036)/n,.36),y,t,silver,norm);
+   wall(at(i/n,.29),at((i+1)/n,.29),t-.098,t,'#aebcba',norm);
+   wall(at(i/n,.30),at((i+1)/n,.30),split-.019,split+.041,'#86999c',norm);
   }
  }
  for(const side of [-1,1]){
@@ -250,9 +270,9 @@ function shahe(b,api){
    const glow=.89+.095*sin(3.1*mid)+.05*sin(7*mid);
    for(let f=0;f<4;f++){
     const y=baseH+f*(soffit-baseH)/4,t=y+(soffit-baseH)/4;
-    const col=S((louvers?['#7290a0','#7e9aa9','#8aa5b1','#7893a1']:['#6b8490','#719db5','#74a1b2','#465869'])[f],glow+.18*N(f+9,j));
+    const col=S((louvers?['#67858e','#748e99','#76949e','#6e8893']:['#637c86','#6a8b99','#6e8c99','#566f7b'])[f],glow+.13*N(f+9,j));
     const solid=louvers?.55:1.08;
-    wall(P(0),P(1),y,y+solid,louvers?'#80969e':'#c5c8c8',normal);
+    wall(P(0),P(1),y,y+solid,louvers?'#80969e':'#bec6c4',normal);
     wall(P(0),P(1),y+solid,t,col,normal);
     for(const delta of [solid,solid+.94,solid+1.94])wall(P(0,.29),P(1,.29),y+delta-.04,y+delta+.033,'#b5c3c6',normal);
     wall(P(0,.18),P(1,.18),t-.105,t,'#354e5a',normal);

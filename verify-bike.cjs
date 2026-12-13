@@ -262,3 +262,47 @@ for(const id of ['shahe','haidian']){
  tap('b');assert(state().mode==='walk'&&!state().bike);
  console.log(id+': '+scene.spots.filter(o=>!o.walkingOnly).length+' bike arrivals within '+drift.toFixed(2)+' m, '+tested+' collision-safe camera sweeps. Keyboard, touch, blur, cruise, V×3, recovery and mode switches OK.');
 }
+// The real keyboard/touch handlers, park and both campuses: entering
+// from Haidian, trying the jump mid-lap, then two independent returns.
+read('select("haidian")');tap('b');tap('v');
+const origin=state(),distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
+tap('k',true,{tagName:'INPUT'});assert(!state().bike.phase);
+tap('t');assert.equal(state().campus,'shahe');assert(state().bike.circuit);
+assert.equal(el('ridge').hidden,false);
+const seasonBefore=read('season?.current'),light=state().dusk;
+el('ridgeMood').click();assert.notEqual(state().dusk,light);
+assert.equal(read('season?.current'),seasonBefore);assert(state().bike.circuit);
+el('w').onpointerdown(pointer(91,43,1800));el('w').onpointerup();
+el('w').onpointerdown(pointer(92,43,1970));
+el('bikeDrift').onpointerdown(pointer(93,75,2000));
+let sliding=false,entered=false,corner=false;
+for(let i=0;i<790;i++){
+ step(1);
+ const b=state().bike;
+ if(b.skid>.25)sliding=true;
+ if(b.circuit.sector>=2)corner=true;
+ if(b.circuit.laps===1){entered=true;break}
+}
+assert(entered&&corner&&sliding,'no complete touch lap');
+el('w').onpointerup();el('bikeDrift').onpointercancel();
+step(1);assert.equal(el('bikeDrift').getAttribute('aria-pressed'),'false');
+const before=state();
+el('bikeJump').click();assert.equal(state().bike.phase,'ready');
+tap('p');assert(!state().bike.cruise);
+tap('k');step(12);tap(' ');step(30);tap(' ',false);
+assert.equal(state().bike.phase,'cancelled');
+el('bikeJump').click();tap('v');assert(read('cycle.state.sideOn'));
+step(65);assert.equal(state().bike.phase,'air');
+events.blur();assert.equal(state().bike.phase,'ready');assert(!state().speed);
+tap('w');step(12);tap('w',false);step(120);
+assert.equal(state().bike.phase,'done');assert.equal(el('bikeJump').textContent,'再来');
+el('bikeReturn').click();assert(state().bike.circuit&&state().bike.circuit.laps===1);
+assert.equal(before.bike.circuit.clock,state().bike.circuit.clock);
+assert(!state().speed&&distance(before.pos,state().pos)<.01);
+tap('x');assert(!state().bike.circuit.laps&&state().bike.circuit.best>0);
+tap('escape');assert.equal(state().campus,'haidian');assert.equal(state().rideView,'cinema');
+assert(distance(origin.pos,state().pos)<.01&&el('ridge').hidden);
+tap('k');tap('k');step(65);assert(state().bike.lift>0);
+tap('escape');assert.equal(state().campus,'haidian');assert(!state().bike.phase);
+assert(!state().speed&&distance(origin.pos,state().pos)<.01);
+console.log('Haidian → Shahe timed touch lap → jump → lap → Haidian. Buffers, blur, cancellation, camera and light switch OK.');

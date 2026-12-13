@@ -4,6 +4,12 @@
 
 这是独立网页作品，不是北邮官方地图或测绘。沙河校外的风野公园是原创虚构景观；校内仍有未量测、未核实的结构。没有登录、后端、账号或遥测。
 
+## 在线试玩
+
+[打开燕脊骑行版](https://shanec7825.github.io/bupt-campus-atlas/)
+
+按 B 上车，T 前往燕脊环线，P 开始巡航；按 K 去风野跳台，再按 K 助跑空翻。
+
 ## 在本机打开
 
 无需安装依赖。推荐在仓库根目录运行 `python -m http.server 8080 --directory dist`，再打开 `http://localhost:8080`。直接打开 `dist/index.html` 也能浏览，部分浏览器对本地音频和资源加载有限制。
@@ -18,7 +24,7 @@
 
 # 北邮漫游 · BUPT Campus Atlas
 
-A buildless, owner-private WebGL campus tour inspired by [Paris Atlas](https://developers.openai.com/showcase/paris-atlas). It uses original procedural meshes and hand-authored scene coordinates grounded in the public campus maps in each campus file. The exterior routes are illustrative, not a survey, indoor model, or navigation guide. No GPS tracking, remote assets, microphone access, or accounts needed to run the offline files.
+A buildless WebGL campus tour inspired by [Paris Atlas](https://developers.openai.com/showcase/paris-atlas). It uses original procedural meshes and hand-authored scene coordinates grounded in the public campus maps in each campus file. The exterior routes are illustrative, not a survey, indoor model, or navigation guide. No GPS tracking, remote assets, microphone access, or accounts needed to run the offline files.
 
 Open `dist/index.html` in a modern WebGL browser. WASD or arrows to move; Q/E or drag to turn; Shift to walk faster. Mobile: arrows and drag. Travel via the landmark list or minimap, switch to an overview, and choose daylight or dusk.
 
@@ -78,3 +84,11 @@ Use 开车 or C to enter/leave a car anywhere with sufficient clearance. W/S acc
 - 沙河由校园南门穿行进入虚构的「风野公园」；校内地标与校界保留地图近似，园区不是现实地图。漫游可经芦镜湖木桥走环路，或下车沿小路上风铃坡回望校园。步行与车辆共享水体和围栏判断，车不能上风铃坡顶。
 - 开放空间设计参考 [Sunwind · Aurelia](https://sunwind-cycling-h7k9.tokengremlin.chatgpt.site/) 与 [任天堂《旷野之息》官方资料](https://zelda.nintendo.com/features/)。网格、地形、道路和贴图均为自制，不包含任天堂游戏资产或可玩游戏地图。
 - 运行 `node verify-wind-park.cjs` 核对校界、南门路段、木桥、步道、湖心碰撞和海淀隔离；`node verify-bike.cjs` 和 `node verify-seasons.cjs` 检查骑行和季节。
+
+### 秋日手绘 · 美术校验
+
+建筑位置和已确认的校区特征沿用实景资料，新的光照不替换建筑原本的识别色：沙河的蓝跑道、海淀的红跑道仍有区别。图书馆玻璃、柱面和内街铺装分别处理；环境调色不是一层覆盖所有画面的滤镜。骑手和步行人物均使用游戏内网格与动画。
+
+花境参考 [北邮后勤部实拍](https://hq.bupt.edu.cn/info/1009/1498.htm)；海淀校训石花环参考 [北邮视觉识别资料](https://vi.bupt.edu.cn/info/1102/1062.htm)。花境的具体株距和位置为美术布置，并非测绘。风野公园、猫及鸟类均为虚构的互动场景，不表示校外地形或校园实时动物记录。
+
+可运行 `node verify-ecology.cjs` 检查花境与现有游览路线净空、冬季植物贴图；`node verify-bike.cjs` 检查骑手骨架、贴合与镜头；`node verify-campus-life.cjs` 检查动态角色与路线边界。本地 GPU 性能需在目标设备上另测。

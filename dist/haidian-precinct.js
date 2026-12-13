@@ -3516,7 +3516,7 @@
  // of the avenue was crossed by a row of identical grey diamonds.
  function canvasTreeShade(o,i,dusk,shade,N){
   const {x,z}=o,s=o.s||1;
-  const tx=dusk?1.02:.48,tz=dusk?.50:.25;
+  const tx=dusk?1.22:.66,tz=dusk?-.69:-.55;
   const lane=abs(z+238)<5.4&&x>166&&x<260;
   const D=hypot(tx,tz),dx=tx/D,dz=tz/D;
   const bearing=N(i+10,26)*TAU;

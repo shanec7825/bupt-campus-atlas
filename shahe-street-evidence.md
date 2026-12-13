@@ -13,11 +13,11 @@
 
 S1 智慧教学楼与人文、马克思主义学院目前以组团资料为主；各宿舍翼、医务室、生活服务区、办公楼和北区两处餐厅的背侧、出入口及附属坡道未逐一核实。新发现的独立楼栋照片应先和现行校图核名再使用，不能将同类建筑直接复制成整片校区。
 
-### 北邮星塔、甲子钟和国脉路
+### 北邮星塔、甲子钟和国脉西路
 
 * [北邮星塔](https://vi.bupt.edu.cn/info/1102/1084.htm)所见是收腰弧肋、细横索和白色三角小帆，而不是先前模型中的方形格构塔与盘旋楼梯。中央立柱、红褐支脚和蓝紫色塔冠外的曲面银翼分开建模。背面、绝对高度、节点角度、索距与花池的精确位置均未测得；[周年庆的临时布置](https://hq.bupt.edu.cn/info/1009/1147.htm)不当作常设校景。
 * [甲子钟实拍](https://vi.bupt.edu.cn/info/1102/1074.htm)显示左侧共用折点的白色扇面、斜切基座、正面题字、方形表盘与球场绿色菱形围网。表针冻结不报时；背面为封闭近似。
-* [揭幕报道](https://edu.people.com.cn/n/2015/1018/c1006-27710510.html)证实旁边是国脉路与鸿雁路的交会处。牌面俯仰、路缘与斑马线的数量位置参考同校路口语汇，不用于导航。此处另测 154 个车行/步行落点、星塔三个着地支脚与开放区域、两个地标的整座取景范围。
+* [揭幕报道](https://edu.people.com.cn/n/2015/1018/c1006-27710510.html)沿用 2015 年的“国脉路”称呼；2025.08 校图把这条路标成国脉西路，以区别图书馆旁的国脉路。牌面俯仰、路缘与斑马线的数量位置参考同校路口语汇，不用于导航。此处另测 154 个车行/步行落点、星塔三个着地支脚与开放区域、两个地标的整座取景范围。
 
 ### 医务室
 
@@ -50,13 +50,19 @@ S1 智慧教学楼与人文、马克思主义学院目前以组团资料为主�
 * [School of Marxism, view 5](https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-5-pGzVyQ37.jpg): dark grey brickwork with narrow upright course under cap, gold traditional 馬克思主義學院 and SCHOOL OF MARXISM STUDIES, BUPT, red round insignia, stepped windows above, side walk with longitudinal paving, low lights and three visible shallow treads. Lettering is hand-built; the emblem is schematic. Corner reveals, planted edges, building boundaries, seat count and exact dimensions are not surveyed.
 * Ground: east–west walking profile shares the stair constants with geometry. Its short graded back transition and the usable flat adjacent opening preserve accessible, smooth play. They are **not** verified wheelchair routes, ramp slopes or entrances for real-world travel. Road centre and adjacent footpath remain free, with cycling restricted to the flat option. See `verify-shahe-gallery.cjs`.
 
+### 甲子钟往南 · 两园之间
+
+* [北邮沙河校区示意图（第 1 页，图署 2025.08）](https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1)中，沿国脉西路从甲子钟南行，左侧是信息楼和雁南园，雁南园再往东才是公共教学楼。右侧先是二期运动用地，往南才到雁西园。校园图把雁西园标作在建研究生宿舍；下面的后勤资料用于核实名称与使用情况。地图的 S1–S6 是分区线索，不拿分区编号充当实楼门牌。
+* 旧模型在西侧误放了两列雁南宿舍，还在运动区中间加了一条路。现以国脉西路为界，雁南园按分区重建为北端信息楼、东侧折翼、中庭以及南端回廊。雁西园按规划图重排六幢折角楼，连同运动区、院心草坪和通路统一配准。照片中可辨的雁南园 3 号楼外廊仍作材料参照，不据此认定它与某一图上分区完全重合。楼间开口、道宽、树种、地灯和窗格均是美术推定。
+* 在「甲子钟 · 宿舍路」按 B 进入骑行，沿正南方向到「两园之间」。选景视角沿路轴，按 W 不会径直撞楼。测试脚本 verify-shahe-dorm-axis.cjs 检查布局、墙体、五处机位、公共教学楼一侧和两个院落的路线，并用实际自行车逻辑跑南北双向直线。仅作游戏导览，非真实路线或在建场地通行指引。
+
 ### Yanxi Garden · 雁西园, Shahe phase II
 
 The [university fee disclosure, p. 3](https://xxgk.bupt.edu.cn/__local/5/8A/F3/B95730D47B00E816CC7BBDDC01F_85C77C55_3191D.pdf#page=3) explicitly maps 雁西园 1–4 号楼 to the former B1–B4 graduate dorms; the [university laundry announcement](https://hq.bupt.edu.cn/info/1010/1613.htm) confirms this is an operating group rather than four proposed volumes. The [student housing guide](https://guide.byrdocs.org/%E6%B2%99%E6%B2%B3%E6%A0%A1%E5%8C%BA/%E4%BD%8F%E5%AE%BF%E6%9D%A1%E4%BB%B6/) places 雁西园 west of 雁南园 5 号楼 and mentions six numbers. It is not completion evidence for 5 and 6, nor a per-building numbering plan.
 
-The [municipal project notice](https://ggzyfw.beijing.gov.cn/jyxxgcjszbjh/20240819/4637310.html) bounds this site between Nanfeng Road on the west, Beishahe East Third Road on the east and Gaojiaoyuan South Third Street on the south, with planned playing areas to the north. [The older printed campus plan](https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1) shows the southwest construction site. [The reproduced planning disclosure](https://www.sohu.com/a/870071214_121123521) provides a layout, a technical schedule (ten storeys) and **an architectural illustration**, not a site photograph. Geometry follows its four folded blocks clustered around a long lawn plus two separate western wings, including the diagonal one. Paving, windows, roof strips, material hues and approximate court layout are visual estimates. Individual numbers, final façade finishes and occupancy of 5/6 are unconfirmed.
+The [municipal project notice](https://ggzyfw.beijing.gov.cn/jyxxgcjszbjh/20240819/4637310.html) bounds this site between Nanfeng Road on the west, Beishahe East Third Road on the east and Gaojiaoyuan South Third Street on the south, with planned playing areas to the north. [The older printed campus plan](https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1) shows the southwest construction site. [The reproduced planning disclosure](https://www.sohu.com/a/870071214_121123521) provides a layout, a technical schedule (ten storeys, 35.25 m design height) and **an architectural illustration**, not a site photograph. Geometry follows its four folded blocks clustered around a long lawn plus two separate western wings, including the diagonal one. Paving, windows, roof strips, material hues and approximate court layout are visual estimates. Individual numbers, final façade finishes and occupancy of 5/6 are unconfirmed.
 
-Approximate model alignment: proposed sports grounds north of z = 155, six footprints inside x = −465…−381, z = 166…220, campus connector at x = −374. These are local scene units, not a survey or geodetic coordinates. The model does not change campus bounds or the park outside.
+Approximate model alignment: proposed sports grounds north of z = 144, six footprints inside x = −420…−260, z = 150…221, Guomai West at x = −250. The older west-side connector through the proposed field was removed. These are local scene units, not a survey or geodetic coordinates. The model does not change campus bounds or the park outside.
 
 ### West gate · 南丰路 / 鸿雁路
 

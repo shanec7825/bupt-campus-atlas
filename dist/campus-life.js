@@ -68,7 +68,9 @@
      for(let j=0;j<3;j++)birds.push({x,z,phase:j*.13+i*.67,r:8+j*1.3,y:5.7+j*.62});
    const clearStep=(x,z)=>pedestrian(x,z)&&!(campus.trees||[]).some(t=>
      Math.abs(t.x-x)<1&&Math.abs(t.z-z)<1&&dist(x,z,t.x,t.z)<.37+.19*(t.s||1));
-   return {id,people,cats,ducks,birds,patches,time:0,frame:0,responded:0,active:null,until:0,water,lawn,pedestrian,clearStep};
+   const state={id,people,cats,ducks,birds,patches,time:0,frame:0,responded:0,active:null,until:0,water,lawn,pedestrian,clearStep};
+   root.BuptCampusEcology?.actors(state,campus,id);
+   return state;
  }
  // Walk around a car on a shared path instead of freezing directly in
  // front of it. Retain the route coordinate, then ease back and continue.
@@ -135,10 +137,10 @@
      if(d<(mode==='drive'?3.55:2.45)&&p.paused<s.time){
        const aim=Math.atan2(p.x-x,-(p.z-z)),v=fast?1.53:.85;
        const X=p.x+sin(aim)*dt*v,Z=p.z-cos(aim)*dt*v;
-       if(s.lawn(X,Z)&&dist(X,Z,...p.a)<5.8){p.x=X;p.z=Z;p.yaw=aim;p.motion=1;}else p.motion=0;
+       if((p.guard||s.lawn)(X,Z)&&dist(X,Z,...p.a)<5.8){p.x=X;p.z=Z;p.yaw=aim;p.motion=1;}else p.motion=0;
      }else if(p.paused<=s.time&&dist(p.x,p.z,...p.a)>.32){
        const aim=Math.atan2(p.a[0]-p.x,-(p.a[1]-p.z)),X=p.x+sin(aim)*dt*.4,Z=p.z-cos(aim)*dt*.4;
-       if(s.lawn(X,Z)){p.x=X;p.z=Z;p.yaw=aim;p.motion=1;}else p.motion=0;
+       if((p.guard||s.lawn)(X,Z)){p.x=X;p.z=Z;p.yaw=aim;p.motion=1;}else p.motion=0;
      }else p.motion=0;
    }
    for(const p of s.ducks){
@@ -157,6 +159,7 @@
      g.lean=Math.max(amount,g.lean*Math.exp(-dt*2.2));
      if(amount>recent*.91&&d>.05){g.bumpX=(g.x-x)/d;g.bumpZ=(g.z-z)/d}
    }
+   root.BuptCampusEcology?.advance(s,x,z,fast,dt);
    return s.active?.p.type;
  }
  function greet(s){const p=s?.active?.p;if(!p||s.time<s.until)return '';
@@ -196,114 +199,175 @@
        if(!slow&&i===0&&g.seed>.83){const H=top[1]+.02;f([[top[0]-.035,H,top[2]],[top[0],H+.04,top[2]+.033],[top[0]+.03,H,top[2]]],[.77,.69,.31]);}
      }
    }
-   for(const p of s.people){
+   // A single silhouette at all distances. Never key a costume to p.phase:
+   // it advances while walking and used to change the student's hair colour.
+   for(const [ordinal,p] of s.people.entries()){
      if(!near(p.x,p.z,slow?41:67))continue;
-     const h=p.height/1.70,m=orient(p.x,0,p.z,p.yaw),k=sin(p.phase)*(p.motion||0),jaw=p.paused>t?sin((p.paused-t)*5)*.009:0;
-     if(dist(p.x,p.z,c.x,c.z)<(slow?8:15)){
-       const winter=root.BuptSeasons?.current==='winter';
-       const tone=winter?tint(p.tone,.90):p.tone, dark=tint(tone,.61), seam=tint(tone,1.22);
-       const hair=p.phase>1.5?[.155,.125,.108]:[.24,.19,.145];
-       const denim=p.phase>3?[.31,.30,.255]:[.23,.28,.33], rubber=[.16,.17,.165], sole=[.54,.49,.40];
-       const bob=(p.motion||0)*(.014*Math.abs(k)), pt=(x,y,z)=>m(x,y*h,z);
-       // Oval ring lofts create jacket and trouser silhouettes without round blob primitives.
-       // Rings share positions and follow the gesture; hue shifts supply painted planes.
-       function loft(a,b,col,n=8){
-         const rings=[a,b].map(([x,y,z,u,v])=>Array.from({length:n},(_,i)=>{
-           const q=(i+.5)*2*PI/n;return pt(x+cos(q)*u,y,z+sin(q)*v)
-         }));
-         for(let i=0;i<n;i++){
-           const j=(i+1)%n, q=(i+1)*2*PI/n;
-           f([rings[0][i],rings[0][j],rings[1][j],rings[1][i]],tint(col,.94+.18*cos(q-1.08)+.06*sin(q*2)));
+     const range=dist(p.x,p.z,c.x,c.z),mid=range<(slow?8:15),close=mid&&!slow;
+     const h=p.height/1.70,m=orient(p.x,0,p.z,p.yaw),k=sin(p.phase)*(p.motion||0);
+     const winter=root.BuptSeasons?.current==='winter',style=ordinal%6, long=style%2===0;
+     const tone=p.tone.map((u,i)=>(.78*u+.22*[.44,.373,.34][i])*(winter?.91:1));
+     const dark=tint(tone,.69),edge=tint(tone,1.15);
+     const hair=long?[.266,.179,.15]:[.177,.164,.189],ink=tint(hair,.64);
+     const skin=p.skin.map((c,i)=>c*.74+[1,.853,.794][i]*.26);
+     const denim=style%3===1?[.33,.315,.258]:[.221,.24,.285];
+     const sole=[.79,.713,.631],shoe=[.236,.20,.208];
+     const trim=style%3===2?[.274,.323,.391]:winter?[.71,.407,.259]:[.852,.72,.58];
+     const bob=.017*Math.abs(k),waist=bob+.81;
+     const nod=p.paused>t?.024*sin((p.paused-t)*5):0,dy=bob+nod;
+     const pt=(u,v,w)=>m(u*h,v*h,w*h);
+     function loft(rows,color,n=mid?6:5){
+       let lo;
+       for(let j=0;j<rows.length;j++){
+         const [x,y,z,u,v,col]=rows[j];
+         const hi=Array.from({length:n},(_,i)=>{
+           const a=(i+.5)*2*PI/n;return pt(x+cos(a)*u,y,z+sin(a)*v)
+         });
+         if(lo)for(let i=0;i<n;i++){
+           const a=(i+1)*2*PI/n,nx=(i+1)%n;
+           f([lo[i],lo[nx],hi[nx],hi[i]],tint(col||color,.94+.132*cos(a-1.08)+.044*sin(a*2)));
+         }
+         lo=hi;
+       }
+     }
+     const piece=(color,...points)=>f(points.map(q=>pt(...q)),color);
+     const bias=(x,y,z,u,v,w,d,col)=>piece(col,[x-w,y,z],[x+w,y,z],[u+w,v,d],[u-w,v,d]);
+     shadow(p.x,.024,p.z,.296,.208);
+     actorMaterial=.45;
+     for(const a of [-1,1]){
+       const x=a*.089,stride=k*a,z=stride*.207,lift=Math.max(0,z)*.29;
+       const knee=z*.51+.068*Math.abs(stride);
+       const foot=[[x,.019+lift,z+.047,.062,.125],[x,.089+lift,z+.034,.061,.118],[x,.132+lift,z-.015,.046,.056]];
+       if(mid)foot.splice(1,0,[x,.047+lift,z+.049,.065,.136,sole]);
+       loft(foot,shoe,mid?6:4);
+       const leg=[[x,.11+lift,z-.014,.046,.048],[x,.464+lift*.37,knee,.069,.07],[x,waist+.028,0,.084,.089]];
+       if(mid){
+         leg.splice(1,0,[x,.15+lift,z-.014,.053,.055,tint(denim,.77)],[x,.218+lift*.83,z-.012,.059,.055]);
+         leg.splice(4,0,[x,.53+lift*.36,knee-.009,.065,.063,tint(denim,.91)],[x,.69+bob,.013,.078,.074]);
+       }
+       loft(leg,denim,mid?6:5);
+       // Weight shifts to the opposing shoulder; one student holds a strap.
+       const hold=p.pack&&a===1&&style%3===0, swing=-stride*.155;
+       const wrist=hold?[.114,1.096+bob,.113]:[a*.19,.862+bob,swing];
+       let sleeve=[[...wrist,.043,.043],[a*.213,1.036+bob,swing*.48,.054,.053],
+        [a*.181,1.238+bob,swing*.08,.074,.069],[a*.137,1.3+bob,-.004,.034,.052]];
+       if(hold){
+         // Palm over the strap. Separate forearm and upper sleeve profiles
+         // overlap at the elbow crease instead of folding back on themselves.
+         sleeve[1]=[.202,.96+bob,.039,.054,.056];
+         sleeve[0]=[.201,.905+bob,.047,.035,.042];
+         loft([[.198,.906+bob,.057,.03,.043],[.196,.947+bob,.10,.054,.05],
+            [.131,1.056+bob,.114,.042,.041],[...wrist,.036,.037,dark]],tone,mid?6:4);
+       }
+       if(mid&&!hold)sleeve.splice(1,0,[wrist[0]+.005*a,wrist[1]+.049,wrist[2]-swing*.18,.046,.046,dark]);
+       if(close)sleeve.splice(sleeve.length-1,0,[a*.17,1.264+bob,-.004,.066,.065]);
+       loft(sleeve,tone,mid?6:4);
+       const [u,v,w]=wrist,dyHand=hold?.057:-.078;
+       loft([[u,v+dyHand,w+.016,.018,.019],[u+.003*a,v+dyHand*.55,w+.012,.034,.033],[u,v,w,.032,.031]],skin,mid?5:4);
+     }
+     const hem=(long?.737:.795)+bob, shoulder=long?.168:.182;
+     const coat=[[0,hem,0,.167,.117],[0,1.02+bob,.003,.154,.112],
+       [0,1.233+bob,-.004,shoulder,.124],[0,1.333+bob,-.007,.071,.064]];
+     if(mid){
+       coat.splice(1,0,[0,hem+.034,0,.168,.117,dark]);
+       coat.splice(4,0,[0,1.283+bob,-.007,shoulder*.88,.107,edge]);
+     }
+     loft(coat,tone,mid?8:6);
+     if(mid){
+       bias(0,hem+.033,.116,.003,1.229+bob,.005,.117,dark);
+       for(const a of [-1,1])bias(.076*a,.865+bob,.096,.131*a,.944+bob,.004,.065,dark);
+       if(close)bias(.007,1.151+bob,.119,.005,1.181+bob,.006,.119,trim);
+     }
+     loft([[0,1.321+bob,0,.048,.049],[0,1.441+dy,0,.045,.042]],tint(skin,.91),mid?7:5);
+     const collar=[[0,1.277+bob,-.009,.128,.129],[0,1.318+bob,-.009,.126,.116],[0,1.354+bob,-.007,.061,.069]];
+     if(mid){
+       collar.splice(2,0,[0,1.331+bob,-.006,.097,.102,tint(trim,.86)]);
+       if(long)piece(trim,[-.076,1.314+bob,.095],[.014,1.285+bob,.123],[.028,1.23+bob,.125],[-.044,1.266+bob,.108]);
+     }
+     loft(collar,trim,mid?8:5);
+     if(p.pack){
+       const bag=long?[.321,.226,.174]:[.56,.47,.36];
+       const back=[[0,.869+bob,-.142,.113,.047],[0,.99+bob,-.152,.139,.074],
+         [0,1.186+bob,-.141,.127,.074],[0,1.25+bob,-.09,.091,.046]];
+       loft(back,bag,mid?6:4);
+       if(mid){
+         for(const a of [-1,1]){
+           bias(.126*a,1.264+bob,.078,.107*a,1.119+bob,.017,.089,bag);
+           bias(.107*a,1.119+bob,.089,.134*a,.936+bob,.015,.063,bag);
+         }
+         bias(0,1.015+bob,-.222,0,1.083+bob,.081,-.221,tint(bag,1.25));
+         if(close)bias(0,1.026+bob,-.224,0,1.047+bob,.022,-.223,sole);
+       }
+     }
+     // Deliberate chin, temples, crown and jaw, including the distant LOD.
+     const skull=[[0,1.405+dy,.042,.022,.049],[0,1.454+dy,.009,.083,.092],
+       [0,1.54+dy,0,.087,.098],[0,1.603+dy,-.012,.052,.062]];
+     if(mid)skull.splice(1,0,[0,1.425+dy,.029,.05,.068]);
+     if(close)skull.splice(3,0,[0,1.493+dy,.006,.086,.096]);
+     loft(skull,skin,close?10:mid?8:6);
+     const nape=long?1.37:1.429;
+     const cap=[[0,nape+dy,-.065,long?.08:.063,long?.042:.04],
+       [0,1.53+dy,-.043,.106,.097],[0,1.596+dy,-.005,.094,.107],[0,1.635+dy,-.011,.053,.062],
+       [0,1.648+dy,-.012,.004,.008]];
+     if(mid)cap.splice(2,0,[0,1.564+dy,-.013,.103,.119]);
+     if(mid&&long)cap.splice(1,0,[0,1.412+dy,-.053,.119,.076]);
+     loft(cap,hair,close?12:mid?8:6);
+     if(!mid){
+       for(const a of [-1,1]){
+         piece(hair,[0,1.607+dy,.089],[.085*a,1.577+dy,.066],[.093*a,1.49+dy,.042],[.044*a,1.548+dy,.094]);
+         piece(ink,[.012*a,1.492+dy,.104],[.055*a,1.511+dy,.097],[.025*a,1.503+dy,.107]);
+       }
+     }
+     if(mid){
+       const portrait=(color,...pts)=>piece(color,...pts.map(([x,y,z])=>[x,1.5+y+dy,z]));
+       // Wrap the ink onto the faceted cheek, so an eye seen in profile
+       // cannot hover ahead of the nose. Local units here are millimetres.
+       const paint=(color,z,...pts)=>portrait(color,...pts.map(([x,y])=>{
+         const u=Math.abs(x);
+         const nose=.102-Math.max(0,y+.007)*.095;
+         const curve=close?(u<.05?u*.36:.018+(u-.05)*1.54):.008+Math.max(0,(u-.032)*1.14);
+         return [x,y,nose-(close?(u<.05?u*.36:.018+(u-.05)*1.54):curve)-.001+z*.001];
+       }));
+       for(const a of [-1,1]){
+         const brow=tint(hair,.78);
+         portrait(hair,[.014*a,.099,.093],[.082*a,.079,.053],[.103*a,.002,.027],[.061*a,.036,.083]);
+         portrait(ink,[.061*a,.036,.083],[.103*a,.002,.027],[.084*a,long?-.063:-.019,.055]);
+         paint([.91,.818,.735],2,[.014*a,-.001],[.045*a,-.005],[.051*a,.005],[.031*a,.008]);
+         paint(brow,3,[.014*a,-.001],[.053*a,.005],[.048*a,.009],[.027*a,.007]);
+         paint(ink,4,[.026*a,-.004],[.038*a,-.004],[.038*a,.006],[.026*a,.006]);
+         if(close){
+           paint(brow,2,[.014*a,.021],[.034*a,.027],[.053*a,.023],[.035*a,.022]);
+           paint([.99,.92,.78],5,[.03*a,.004],[.033*a,.004],[.031*a,.002]);
+           portrait(tint(hair,.87),[.071*a,.078,.074],[.104*a,.036,.021],[.113*a,long?-.09:-.011,.016],[.091*a,-.015,.043]);
+           if(long){
+             portrait(hair,[.099*a,.01,.02],[.109*a,-.073,.029],[.117*a,-.098,.002],[.104*a,-.137,-.017]);
+             portrait(ink,[.085*a,.019,.049],[.097*a,-.039,.038],[.099*a,-.083,.015],[.088*a,-.114,.002]);
+           }
+           portrait(tint(hair,1.39),[.041*a,.111,.074],[.086*a,.064,.062],[.062*a,.078,.088]);
+           portrait(hair,[.077*a,.05,.074],[.098*a,-.011,.034],[.1*a,long?-.123:-.034,.009]);
+           portrait(tint(skin,.8),[.084*a,.008,.015],[.097*a,.009,.012],[.09*a,-.025,.009]);
          }
        }
-       function profile(rows,col,n=8){for(let i=1;i<rows.length;i++)loft(rows[i-1],rows[i],col,n);}
-       function band(x,y,z,w,hg,color){f([pt(x-w/2,y,z),pt(x+w/2,y,z),pt(x+w/2,y+hg,z),pt(x-w/2,y+hg,z)],color)}
-       shadow(p.x,.024,p.z,.30,.22);
-       actorMaterial=.45;
-       for(const a of [-1,1]){
-         const x=a*.087, stride=k*a, z=stride*.208, lift=Math.max(0,z)*.31;
-         profile([[x,.024+lift,z+.043,.061,.137],[x,.052+lift,z+.047,.063,.141],
-                  [x,.086+lift,z+.035,.051,.107],[x,.123+lift,z-.031,.041,.040]],rubber);
-         loft([x,.026+lift,z+.044,.063,.141],[x,.046+lift,z+.045,.064,.142],sole);
-         const kneeZ=z*.53+.061*Math.abs(stride);
-         profile([[x,.114+lift,z-.016,.044,.042],[x,.245+lift*.7,z-.014,.050,.048],
-                  [x+.008*a,.471+lift*.35,kneeZ,.058,.058],[x,.686+bob,.009,.072,.063],
-                  [x,.817+bob,0,.077,.071]],denim);
-         if(!slow) f([pt(x+.045*a,.24+lift*.7,z+.002),pt(x+.051*a,.25+lift*.7,z+.001),
-                  pt(x+.061*a,.62+bob,kneeZ*.27+.006),pt(x+.056*a,.62+bob,kneeZ*.27+.006)],tint(denim,1.25));
-         const swing=-stride*.126;
-         profile([[a*.188,.86+bob,swing,.035,.035],[a*.188,.929+bob,swing,.039,.039],
-           [a*.204,1.047+bob,swing*.69,.050,.047],[a*.197,1.187+bob,swing*.24,.061,.058],
-           [a*.149,1.287+bob,0,.052,.057]],tone);
-         loft([a*.188,.873+bob,swing,.037,.037],[a*.189,.91+bob,swing,.037,.038],dark);
-         profile([[a*.189,.797+bob,swing+.014,.019,.020],[a*.191,.831+bob,swing+.012,.031,.026],
-           [a*.188,.875+bob,swing,.030,.029]],p.skin,6);
+       if(close){
+         portrait(hair,[-.044,.104,.082],[.026,.102,.092],[.034,.065,.105],[-.018,.055,.109]);
+         portrait(tint(hair,1.12),[-.029,.095,.094],[.008,.075,.107],[-.02,.049,.108],[-.049,.035,.094]);
+         portrait(hair,[-.068,.034,.076],[-.023,.068,.103],[-.043,.033,.095],[-.077,.009,.069]);
        }
-       profile([[0,.749+bob,-.001,.148,.100],[0,.789+bob,-.001,.150,.101],
-                [0,1.005+bob,.006,.156,.102],[0,1.195+bob,.001,.180,.112],
-                [0,1.276+bob,-.010,.161,.101],[0,1.325+bob,-.010,.078,.074]],tone);
-       loft([0,.753+bob,.001,.149,.101],[0,.785+bob,.002,.150,.103],dark);
-       const front=.107;
-       if(!slow){
-         band(0,.812+bob,front,.012,.366,dark);
-         band(.011,1.142+bob,front+.001,.009,.026,seam);
-         for(const a of [-1,1])f([pt(a*.079,.872+bob,front-.012),pt(a*.137,.931+bob,front-.025),
-           pt(a*.131,.941+bob,front-.025),pt(a*.075,.886+bob,front-.013)],dark);
-       }
-       profile([[0,1.272+bob,0,.064,.062],[0,1.337+bob,0,.059,.064],[0,1.360+bob,0,.053,.052]],winter?[.53,.39,.28]:dark);
-       loft([0,1.335+bob,0,.046,.041],[0,1.418+bob,.006,.052,.044],p.skin);
-       const nod=jaw+bob;
-       profile([[0,1.387+nod,.018,.043,.056],[0,1.422+nod,.012,.078,.083],[0,1.480+nod,.006,.096,.092],
-                [0,1.554+nod,.002,.095,.091],[0,1.605+nod,-.014,.064,.067],
-                [0,1.615+nod,-.017,.032,.032]],p.skin,10);
-       profile([[0,1.492+nod,-.043,.085,.062],[0,1.546+nod,-.021,.101,.090],
-                [0,1.603+nod,-.014,.087,.084],[0,1.636+nod,-.014,.052,.062],
-                [0,1.645+nod,-.014,.007,.012]],hair,10);
-       for(const a of [-1,1]){
-         if(!slow){
-           bead(m,a*.091,(1.487+nod)*h,.009,.017,.026*h,.023,p.skin,5);
-           band(a*.036,1.506+nod,.087,.030,.007,tint(hair,.87));
-           band(a*.038,1.520+nod,.086,.028,.005,tint(hair,1.2));
-         }
-       }
-       if(!slow){
-         f([pt(-.013,1.503+nod,.084),pt(.014,1.505+nod,.084),pt(.004,1.476+nod,.110)],tint(p.skin,1.12));
-         band(0,1.440+nod,.085,.031,.006,tint(p.skin,.68));
-       }
-       if(p.pack){
-         const pack=p.phase>2.7?[.37,.29,.215]:[.28,.31,.268];
-         profile([[0,.887+bob,-.145,.108,.048],[0,.930+bob,-.155,.129,.066],[0,1.114+bob,-.156,.124,.073],
-           [0,1.195+bob,-.128,.104,.056],[0,1.228+bob,-.114,.060,.049]],pack);
-         f([pt(-.083,.999+bob,-.226),pt(.083,.999+bob,-.226),pt(.066,1.054+bob,-.229),pt(-.066,1.054+bob,-.229)],tint(pack,1.21));
-         for(const a of [-1,1]) if(!slow) f([pt(a*.136,1.264+bob,.069),pt(a*.11,1.274+bob,.073),
-            pt(a*.094,.934+bob,.099),pt(a*.128,.934+bob,.089)],tint(pack,.72));
-       }
-       actorMaterial=.25;
-       continue;
+       portrait(hair,[-.061,.064,.089],[.038,.102,.094],[.007,.067,.109],[-.059,.04,.087]);
+       if(close)portrait(ink,[.021,.081,.102],[.039,.058,.099],[.012,.027,.101]);
+       portrait(tint(skin,.84),[-.005,-.011,.103],[.006,-.024,.103],[0,-.018,.115]);
+       portrait(tint(skin,1.02),[-.005,-.011,.103],[0,.001,.102],[0,-.018,.115]);
+       portrait([.446,.225,.188],[-.016,-.046,.099],[.001,-.048,.101],[.017,-.045,.099],[.001,-.051,.102]);
      }
-     const denim=[.255,.275,.31], shoe=[.27,.26,.23];
-     shadow(p.x,.024,p.z,.30,.22);
-     for(const sign of [-1,1]){
-       const x=sign*.084,z=k*sign*.16, lift=Math.max(0,z)*.39;
-       cube(m,x,.03+lift,z,.116,.093*h,.236,shoe);
-       const ankle=m(x,.11+lift,z),hip=m(x,.79*h,0);
-       const P=(q,dx,dz)=>[q[0]+dx, q[1],q[2]+dz];
-       const side=[cos(p.yaw),sin(p.yaw)],fw=[sin(p.yaw),-cos(p.yaw)];
-       for(const v of [-1,1]){
-        const U=v*.056;const a=P(ankle,U*side[0]+.052*fw[0],U*side[1]+.052*fw[1]),b=P(hip,U*side[0]+.067*fw[0],U*side[1]+.067*fw[1]);
-        const A=P(ankle,U*side[0]-.052*fw[0],U*side[1]-.052*fw[1]),B=P(hip,U*side[0]-.067*fw[0],U*side[1]-.067*fw[1]);
-        f([A,a,b,B],tint(denim,v===1?1:.84));if(v===1){for(const q of [-1,1]){const a=P(ankle,-U*side[0]+q*.052*fw[0],-U*side[1]+q*.052*fw[1]),b=P(hip,-U*side[0]+q*.067*fw[0],-U*side[1]+q*.067*fw[1]);f([a,P(ankle,U*side[0]+q*.052*fw[0],U*side[1]+q*.052*fw[1]),P(hip,U*side[0]+q*.067*fw[0],U*side[1]+q*.067*fw[1]),b],tint(denim,q===1?1.16:.83))}}
-       }
-       const swing=-k*sign*.145;cube(m,sign*.202,1.04*h,swing*.50,.094,.33*h,.105,p.tone);
-       cube(m,sign*.202,.92*h,swing,.076,.142*h,.088,p.skin);
-     }
-     cube(m,0,.76*h,0,.336,.54*h,.215,p.tone);
-     if(p.pack){cube(m,0,.96*h,-.154,.246,.33*h,.132,[.24,.27,.24]);cube(m,.081,.98*h,-.224,.12,.13*h,.013,[.36,.39,.32]);}
-     cube(m,0,1.28*h,0,.094,.11*h,.105,p.skin);
-     bead(m,0,1.515*h+jaw,.005,.113,.126*h,.104,p.skin,8);
-     bead(m,0,1.59*h+jaw,-.020,.116,.060*h,.113,[.22,.185,.165],8);
+     actorMaterial=.25;
    }
-   for(const p of s.cats){
+   const wildlife=root.BuptCampusEcology,brush={orient,near,f,bead,shadow,tint,c,slow,t,cube};
+   if(wildlife){
+     actorMaterial=.45;
+     wildlife.perches(s,brush);
+     for(const p of s.cats)wildlife.tabby(p,brush);
+     actorMaterial=.25;
+   }else for(const p of s.cats){
      if(!near(p.x,p.z,slow?23:36))continue;
      const m=orient(p.x,0,p.z,p.yaw),C=p.tone,twitch=sin(t*(p.paused>t?8:3)+p.phase);
      shadow(p.x,.023,p.z,.33,.21);

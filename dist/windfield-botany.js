@@ -182,7 +182,8 @@
    const h=53+scatter()*67+(2-k)*39;
    fir(15+i*15.7+scatter()*12,212+k*19,h,h*.29,k%2+4);
   }
-  for(let i=8;i<=15;i++)bush(i);
+  for(let i=8;i<15;i++)bush(i);
+  if(root.BuptCampusEcology)root.BuptCampusEcology.paint(out,extent,variant);else bush(15);
   data=new Uint8Array(out.buffer);return data;
  }
  function prepare(gl,soft,variant){
@@ -210,7 +211,7 @@
   return enabled;
  }
  function bind(gl,u,id){
-  if(!enabled||gl!==owner||id!=='shahe')return false;
+  if(!enabled||gl!==owner||!(id==='shahe'||id==='haidian'&&root.BuptCampusEcology))return false;
   gl.activeTexture(unit);gl.bindTexture(target,texture);
   gl.uniform1i(u('herbarium'),3);gl.activeTexture(gl.TEXTURE0);
   return true;
@@ -223,13 +224,13 @@
  // resample their full 256 px source brushes on every kilometre of trail.
  function stamp(k,dist,dusk,size=256){
   const level=size<18?4:size<39?3:size<83?2:size<157?1:0;
-  const skip=1<<level,side=cell/skip;
-  const idx=k+16*(dist>125?2:dist>56?1:0)+(dusk?48:0)+96*level;
+  const split=k>=16,skip=1<<level,side=(split?128:cell)/skip;
+  const idx=k+20*(dist>125?2:dist>56?1:0)+(dusk?60:0)+120*level;
   if(stamps.has(idx))return stamps.get(idx);
   const t=document.createElement('canvas');t.width=t.height=side;
   const g=t.getContext('2d');if(!g?.createImageData||!g.putImageData||!data)return null;
   const tex=g.createImageData(side,side),px=tex.data;
-  const x0=(k%4)*cell,y0=(k>>2)*cell;
+  const x0=split?768+(k%2)*128:(k%4)*cell,y0=split?768+((k-16)>>1)*128:(k>>2)*cell;
   const haze=dusk?[211,172,134]:[158,183,195],f=dist>125?.31:dist>56?.14:0;
   for(let j=0;j<side;j++){
    const row=4*((j*skip+y0)*extent+x0);
@@ -253,7 +254,7 @@
  function make({gl,soft,variant,leaf,lowPoly,mat,noise,branch}){
   if(!prepare(gl,soft,variant))return null;
   const winter=variant==='winter',autumn=variant==='autumn';
-  const palette=botanical.map(a=>a.map(k=>k/255));
+  const palette=botanical.concat([[221,218,198],[224,165,54],[134,120,180],[145,171,208]]).map(a=>a.map(k=>k/255));
   // Cards are authored in world coordinates; the right edge is never
   // locked to the camera. For CPU a single brush replaces the cross.
   function spray(k,m,x,y,z,w,h,azi,light=1,pairs=2,lean=0,tuck=.1,far=0){
@@ -262,7 +263,10 @@
     return;
    }
    mat(m,()=>{
-    const a=(k%4)*.25+.002,b=(k>>2)*.25+.002,c=a+.246,d=b+.246;
+    const split=k>=16;
+    const a=(split?.75+(k%2)*.125:(k%4)*.25)+.002;
+    const b=(split?.75+((k-16)>>1)*.125:(k>>2)*.25)+.002;
+    const c=a+(split?.121:.246),d=b+(split?.121:.246);
     const bottom=light*(m===66?.69:.84),top=light*1.04;
     for(let j=0;j<pairs;j++){
      const angle=azi+PI*j/pairs,dx=w*.5*cos(angle),dz=w*.5*sin(angle);
@@ -310,11 +314,12 @@
   return {spray,crown,winter,autumn,soft:!!soft};
  }
  const sample=`
-  bool vegetation=shaheScene>.5&&m>63.5&&m<67.5;
+  bool vegetation=m>63.5&&m<67.5;
   vec4 plant=vec4(0.);
   if(vegetation){
    plant=texture2D(herbarium,vColor.xy,-.58);
-   vec2 xy=fract(vColor.xy*4.);
+   bool flowers=vColor.x>.75&&vColor.y>.75;
+   vec2 xy=fract(vColor.xy*(flowers?8.:4.));
    vec2 outside=abs(xy-.5);
    float fade=1.-smoothstep(.393,.50,max(outside.x,outside.y));
    float cover=m>66.5?.448:m>65.5?.37:.427;
@@ -329,7 +334,7 @@
  const vertex=`
   #ifdef BUPT_WEATHER
   if(material>63.5&&material<67.5&&climate.x>.5&&climate.y>.0){
-   float tip=1.-fract(color.y*4.);
+   float tip=1.-fract(color.y*(color.x>.75&&color.y>.75?8.:4.));
    float breeze=sin(dot(point.xz,vec2(.57,.39))+climate.y*1.82)+.45*sin(point.z*2.12+climate.y*3.22);
    float s=(material>65.5?.096:.042)*tip*tip*breeze;
    d+=vec3(s,0.,.35*s);
@@ -338,7 +343,7 @@
  `;
  const color=`
   if(vegetation){
-   float tip=1.-fract(vColor.y*4.);
+   float tip=1.-fract(vColor.y*(vColor.x>.75&&vColor.y>.75?8.:4.));
    vec3 V=normalize(vPoint-eye);
    vec2 beamDir=mix(vec2(.63,.55),vec2(-1.36,.69),dusk);
    float edge=pow(max(0.,dot(normalize(beamDir),V.xz)),3.);

@@ -22,7 +22,7 @@ assert.equal(new Set(wings.map(b=>b.yanxi.side)).size,6);
 assert.equal(wings.filter(b=>b.name).length,1);
 let corners=0, diagonal=0, probes=0, glazing=0;
 for(const b of wings){
- assert(b.x< -380&&b.z>165);
+ assert(b.x+b.w/2<=-260.49&&b.z>150&&b.h===35.25);
  const r=b.yanxi.ring;
  assert.equal(r.length,6);
  for(let i=0;i<6;i++){
@@ -51,19 +51,20 @@ assert.equal(diagonal,3);
 for(const spot of campus.spots.filter(s=>s.name.startsWith('雁西园'))){
  assert(open(spot.x,spot.z),spot.name+' not reachable');
 }
+const {x:wx,z:wz}=campus.westPlan;
 for(let x=-473.33;x< -371;x+=.1){
  for(const z of [162,183.22,196.92,223.01]){
   if((z===183.22&&x> -434)||(z===196.92&&x< -440))continue;
-  assert(open(x,z),'interrupted west path '+x+','+z);probes++;
+  assert(open(wx(x),wz(z)),'interrupted west path '+x+','+z);probes++;
  }
 }
 for(const x of [-437.12,-406.81,-379.47]){
  for(let z=162.23;z<223;z+=.08){
-  assert(open(x,z),'interrupted south path '+x+','+z);probes++;
+  assert(open(wx(x),wz(z)),'interrupted south path '+x+','+z);probes++;
  }
 }
-for(let z=.01;z<169.99;z+=.25){
- assert(D.canFit(net,open,-374,z,0),'driving blocked at '+z);
+for(let z=.01;z<223.99;z+=.25){
+ assert(D.canFit(net,open,-250,z,0),'driving blocked at '+z);
  probes++;
 }
 // Allow both foot openings and both vehicle tracks. Piers and the wall

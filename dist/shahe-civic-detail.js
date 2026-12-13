@@ -730,8 +730,8 @@ function hongyan(a){
    for(let i=1;i<path.length;i++)limit.stroke(path[i-1][0],2.488+path[i-1][1],path[i][0],2.488+path[i][1],.048,dark,.078);
   }
  });
- // Guomai Rd meets Hongyan Rd beside the clock. The name pair is
- // confirmed by the official unveiling; the signstand itself is indicative.
+ // The 2025.08 campus map distinguishes Guomai West here from the
+ // central Guomai Road. The physical signstand itself is indicative.
  const street=(x,z,ux,uz,name)=>{
   const face=plane(x,z,ux,uz);
   M(22,()=>{
@@ -741,7 +741,7 @@ function hongyan(a){
   });
  };
  B(-255.52,.032,-7.47,.091,2.31,.091,metal);
- street(-255.52,-7.47,0,-1,'国脉路');
+ street(-255.52,-7.47,0,-1,'国脉西路');
  street(-256.263,-7.412,1,0,'鸿雁路');
  B(-255.88,1.887,-7.438,.78,.04,.066,metal);
  // East and west approaches carry a crossing; the thinner Guomai Road

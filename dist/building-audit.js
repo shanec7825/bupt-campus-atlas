@@ -28,7 +28,8 @@
    '人文学院楼':seen('院落东侧凸窗与外挑小门廊按组团实景，校图用于楼名和相邻关系。背面与各楼分界没有逐段测绘。','https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-2-DmHUeIJA.jpg'),
    '马克思主义学院楼':seen('依院名墙近照复原金字、灰砖、挑台折窗与三级浅踏步。徽章内纹、廊后接坡和纵深为示意。','https://where-to-study.cn/campus-map/assets/shahe-s1-s2-s3-2021-5-pGzVyQ37.jpg'),
    '雁西园':seen('西南角规划六栋，B1–B4 与雁西园 1–4 号的对应有校方文件；单体立面参考公示效果图，具体号位未核。','https://www.sohu.com/a/870071214_121123521','plan'),
-   '雁南园':seen('有宿舍外观照片；并未对各宿舍翼逐一核定。','https://commons.wikimedia.org/wiki/File:BUPT_shahe_dormitory.jpg','reference'),
+   '雁南园':seen('国脉西路东侧、公教楼以西。蓝牌和外廊有实拍；各翼尺寸与立面朝向未逐楼核定。','https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1','map'),
+   '信息楼':seen('校图在雁南园西北角标出信息楼，非智慧教学楼。楼高和立面为近似。','https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1','map'),
    '基建修缮部':seen('校图里在西门和快递点之间。白色两层立面、窗外空调机和顶上红字依入口实拍；背面和入口为推演。','https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15221F63_030DC0C3_774B1.pdf#page=1'),
    '西门':seen('金字校名墙、花带、两侧镂空式门架、中间两行两列方柱。码纹为近似，不可扫码。','https://zsb.bupt.edu.cn/info/1044/1700.htm'),
    '南门':seen('两翼分开、浅色石材、竖排校名、蓝色燕翼路灯。',shSouth),
@@ -73,6 +74,10 @@
   const ref=extern[id]||{},used=new Set();
   const rows=campus.buildings.map((b,i)=>{
    const idHint=(id==='shahe'?'SH':'HD')+'-'+String(i+1).padStart(3,'0'), name=b.name||'未命名模型块 '+idHint;
+   if(!b.name&&id==='shahe'&&b.yannan){
+    return {name:'雁南园 · '+b.yannan+(b.w<b.d?'侧翼':''),idHint,b,stage:'map',url:ref['雁南园'].url,
+       why:'按沙河校图区位和折角轮廓定位。窗格和百叶借鉴外廊近照；楼高、开口和朝向非实测，不按编号认楼。'};
+   }
    if(!b.name&&id==='shahe'&&b.yanxi){
     const side=b.yanxi.side, info=ref['雁西园'];
     const names={'outer-north':'西侧北翼','outer-turn':'西侧斜翼','court-nw':'庭院西北翼','court-sw':'庭院西南翼','court-se':'庭院东南翼'};

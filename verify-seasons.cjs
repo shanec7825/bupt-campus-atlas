@@ -139,3 +139,31 @@ test('software canopy is transparent at the rim and frosted on winter light-faci
  assert.ok(touched>400&&touched<8000);
  S.set('original');assert.equal(S.brush(g,green,0),false);
 });
+test('software plaza resolves the actual moving sun cut between two elevated links',()=>{
+ const v=setup(),{S}=v;
+ const b={x:81,z:-77,w:111,d:106},W=160,H=96;
+ const ground=[{raw:{material:3,extent:8},d:6,screen:[[0,48],[W,48],[W,H],[0,H]]}];
+ const camera={x:64,y:1.65,z:-80,F:1,front:[1,0,0],up:[0,1,0],side:[0,0,1]};
+ const noop=()=>{},g={save:noop,restore:noop,clip:noop,drawImage:noop,beginPath:noop,
+  closePath:noop,moveTo:noop,lineTo:noop};
+ function link(z){
+  return {p:[[69,5.031,z-.6],[71,5.031,z-.6],[71,5.031,z+.6],[69,5.031,z+.6]]};
+ }
+ function draw(dusk,links,moving=false){
+  S.begin('shahe',dusk,true);
+  S.startExposure([-160,-160,160,160]);
+  S.castArcade(b,links,0);
+  S.paperRoad(g,camera,ground,W,H,moving);
+  return new Uint8ClampedArray(v.tex.data);
+ }
+ const spans=[link(-77.25),link(-75.25)];
+ const sample=(data,col,row)=>data[(row*W+col)*4+3];
+ const day=draw(false,spans),late=draw(true,spans);
+ assert(sample(day,80,74)>90,'the westward cast covers the middle of the day view');
+ assert(sample(day,96,74)<50,'the gap remains open; a bounding box would fill it up');
+ assert(sample(day,112,74)>90,'second overhead link projects separately');
+ assert(sample(late,80,74)<50,'the old mask must clear as the sun moves');
+ assert(sample(late,77,54)>80,'longer shadows fall on the more distant pavers at dusk');
+ assert.deepEqual(draw(false,spans,true),day,'the same camera preserves the cast on a moving pass');
+ assert(sample(draw(false,[]),80,74)<50,'no stale cast survives an exposure change');
+});

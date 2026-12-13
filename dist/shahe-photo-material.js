@@ -3,10 +3,11 @@
  * Coordinates are an interpretation of the existing atlas, not surveyed. */
 (()=>{
 const c=window.CAMPUSES.shahe;
+const {x:wx,z:wz}=c.westPlan;
 const dorm=c.buildings.find(b=>b.name==='雁南园');
 for(let i=c.trees.length-1;i>=0;i--){
  const t=c.trees[i];
- if(Math.abs(t.x-dorm.x)<22.9&&t.z>dorm.z+8.5&&t.z<dorm.z+20)c.trees.splice(i,1);
+ if(Math.abs(t.x-dorm.x)<22.9&&t.z>dorm.z+8.5&&t.z<dorm.z+26.2)c.trees.splice(i,1);
 }
 const raised=[[3.62,7.32,135.15,156.85],[-7.32,-3.62,135.15,156.85]];
 const names=['雁南园 · 宿舍外廊','湖边木栈道','公教楼 · 砖墙与铺地'];
@@ -70,9 +71,9 @@ c.sources.push({title:'沙河研究生宿舍 · 规划总平和设计透视图�
 c.sources.push({title:'北邮教育收费公示 · 雁西园 1–4 号原名对应关系（第 3 页）',url:westNames});
 c.sources.push({title:'后勤部 · 雁西园 1–4 号楼洗衣房试运营',url:westUse});
 c.sources.push({title:'北京市 · 研究生宿舍二期地块四至',url:westBound});
-c.spots.push({name:'雁西园',en:'Yanxi Garden',x:-441.079,z:155.211,yaw:133,pitch:.246,lens:1.591,source:westEvidence,description:'雁西园位于雁南园 5 号楼以西。学校已确认 1–4 号楼对应原研究生宿舍 B1–B4，围绕一片长草坪。建筑外观依规划图重建，不是竣工照。'});
-c.spots.push({name:'雁西园 · 院心草坪',en:'Yanxi · lawn court',x:-428.713,z:197.536,yaw:87,pitch:.207,lens:1.232,source:westUse,description:'沿着草坪边沿望向东端。两侧各有两座转角宿舍，成排浅色窗格在门厅下断开。草地依总平，坐凳和门廊尺寸为示意。'});
-c.spots.push({name:'雁西园 · 斜向转角',en:'Yanxi · angled wing',x:-461.63,z:223.95,yaw:40,pitch:.285,lens:1.391,source:westEvidence,description:'西侧两栋短翼沿地块边缘转折，其中一幢明显倾斜。按规划展示西侧 5、6 号楼组团，尚无足够证据确认各自楼号、交付状态或外墙颜色。'});
+c.spots.push({name:'雁西园',en:'Yanxi Garden',x:wx(-441.079),z:wz(155.211),yaw:123,pitch:.251,lens:1.354,source:westEvidence,description:'过甲子钟沿国脉西路向南，右手便是雁西园。学校已确认 1–4 号楼对应原研究生宿舍 B1–B4，围绕一片长草坪。建筑外观依规划图重建，不是竣工照。'});
+c.spots.push({name:'雁西园 · 院心草坪',en:'Yanxi · lawn court',x:wx(-428.713),z:wz(197.536),yaw:87,pitch:.224,lens:1.232,source:westUse,description:'沿着草坪边沿望向东端。两侧各有两座转角宿舍，成排浅色窗格在门厅下断开。草地依总平，坐凳和门廊尺寸为示意。'});
+c.spots.push({name:'雁西园 · 斜向转角',en:'Yanxi · angled wing',x:wx(-461.63),z:wz(223.95),yaw:45,pitch:.332,lens:1.196,source:westEvidence,description:'西侧两栋短翼沿地块边缘转折，其中一幢明显倾斜。按规划展示西侧 5、6 号楼组团，尚无足够证据确认各自楼号、交付状态或外墙颜色。'});
 const outsideWest='https://zsb.bupt.edu.cn/__local/D/86/FD/4E653D6374DC6409ACC6CDB3E24_7D030540_15B820.jpg';
 const insideWest='https://zsb.bupt.edu.cn/__local/F/E0/39/D843FDBBEA69A377C7FBB621117_3E213F3E_A4F4B.png';
 c.sources.push({title:'本科招生网 · 西门红砖校名墙与花带',url:outsideWest});
@@ -89,9 +90,27 @@ const entryGuide='https://math.bupt.edu.cn/__local/3/6A/06/78F7C3DCE18049FC73B15
 c.spots.push({name:'基建修缮部',en:'Campus maintenance',x:-446.26,z:-11.762,yaw:23.74,pitch:.197,lens:1.358,source:entryGuide,description:'西门北侧的白色小楼。对照校方入口照片，可以看到屋顶六个红字、两层窄窗和窗下的空调外机。背面与门的位置为近似。'});
 for(let j=c.trees.length-1;j>=0;j--){
  const {x,z}=c.trees[j];
- if(x< -377.7&&x> -475&&z>30&&z<224)c.trees.splice(j,1);
+ if(x< -254.5&&x> -475&&z>30&&z<229)c.trees.splice(j,1);
 }
 
+// Preserve both long views. Gaps are tied to courtyard entrances; trees
+// stay OUTSIDE road, footpath, turn-in splays and the arcade camera.
+// Colours and planting are a seasonal interpretation, not an inventory.
+const residenceTrees=[];
+for(const [x,start,end,step,clear] of [
+  [-244.57,22,219,9.27,[30,56,60.4,91,158.7,223]],
+  [-259.1,18,219,9.6,[130.45,144,157.2,190.45,225.15]],
+  [-152.8,23,219,8.96,[30,56,60.4,175.7,187.9,223]]
+]){
+ for(let z=start,i=0;z<end;z+=step,i++){
+  const depth=z+.44*Math.sin(i*7.1+x);
+  if(clear.some(t=>Math.abs(depth-t)<4.1)||c.trees.some(q=>Math.hypot(x-q.x,depth-q.z)<4.55))continue;
+  const t={x:x+.195*Math.sin(.62*i),z:depth,s:(x===-152.8?1.14:1.51)+.203*Math.sin(i*5.1+x)};
+  if(i%6===1||i%6===2)t.tint=x< -250?'#b58835':'#ad782f';
+  c.trees.push(t);
+  residenceTrees.push(t);
+ }
+}
 // Yanxi Garden: the municipal site plan and the published design view,
 // NOT photos of the current elevations. Local axes are deliberately
 // shared by the roof, wall segments and the walkable corner mask.
@@ -109,9 +128,12 @@ function yanxiSolid(b,x,z){
  return within;
 }
 function westWing(b,api){
- const {box:B,quad:Q,mat:M,noise:N,shade:S}=api;
+ const {quad:Q,mat:M,noise:N,shade:S}=api;
  const {ring,side}=b.yanxi;
- const h=b.h,roof=h+.014;
+ // Original elevation module has ten bands. Keep doors and stairs aligned
+ // to those bands while using the municipal plan's 35.25 m design height.
+ const h=19.64,sy=b.h/h,roof=b.h+.014;
+ const B=(x,y,z,w,dY,d,col)=>api.box(x,y*sy,z,w,dY*sy,d,col);
  const corner=ring.findIndex(([x,z],i)=>{
    const [a,c]=ring[(i+5)%6],[e,f]=ring[(i+1)%6];
    return (x-a)*(f-z)-(z-c)*(e-x)<0;
@@ -130,7 +152,7 @@ function westWing(b,api){
  for(let i=0;i<6;i++){
    const [x,z]=ring[i],[X,Z]=ring[(i+1)%6];
    const l=length[i],u=(X-x)/l,v=(Z-z)/l,n=[v,0,-u],lit=.954+.071*v-.057*u;
-   const at=(s,y,d=0)=>[x+u*s+v*d,y,z+v*s-u*d];
+   const at=(s,y,d=0)=>[x+u*s+v*d,y*sy,z+v*s-u*d];
    const plane=(s,y,w,t,d,c,m=16)=>M(m,()=>Q(at(s,y,d),at(s+w,y,d),at(s+w,y+t,d),at(s,y+t,d),c,lit,n));
    const lip=(s,y,w,d,D,c)=>M(22,()=>Q(at(s,y,d),at(s+w,y,d),at(s+w,y,D),at(s,y,D),c,1.093,[0,1,0]));
    const reveal=(s,y,t,d,D,c,k)=>M(16,()=>Q(at(s,y,d),at(s,y+t,d),at(s,y+t,D),at(s,y,D),c,.81,[k*u,0,k*v]));
@@ -158,7 +180,7 @@ function westWing(b,api){
      plane(p+.475,.45,.12,h-1.947,.145,edge,22);
      continue;
    }
-   const rest=Math.min(.813,l*.087),count=Math.max(2,Math.round((l-rest*2)/2.103));
+   const rest=Math.min(.813,l*.087),count=Math.max(2,Math.round((l-rest*2)/3.118));
    const span=(l-rest*2)/count;
    const opening=i===inner?Math.max(0,Math.floor((count-2)/2)):-1;
    plane(rest-.17,.217,l-rest*2+.34,h-.646,.032,'#514d48');
@@ -229,7 +251,13 @@ function westWing(b,api){
 }
 
 function westGarden(api){
- const {box:B,quad:Q,flat:F,mat:M,noise:N,shade:S}=api;
+ const {mat:M,noise:N,shade:S}=api;
+ const warp=([x,y,z])=>[wx(x),y,wz(z)];
+ const Q=(p,q,r,s,...args)=>api.quad(warp(p),warp(q),warp(r),warp(s),...args);
+ const B=(x,y,z,w,h,d,col)=>api.box(wx(x),y,wz(z),w*1.9,h,wz(z+d/2)-wz(z-d/2),col);
+ const bank=window.BuptShaheBanks;
+ const tree=(x,z,...args)=>bank?.tree(api,wx(x),wz(z),...args);
+ const shrub=(x,z,...args)=>bank?.shrub(api,wx(x),wz(z),...args);
  const slab=(x,X,z,Z,y,c,m=3)=>M(m,()=>Q([x,y,z],[X,y,z],[X,y,Z],[x,y,Z],c,1,[0,1,0]));
  const rail=(x,X,z,Z,y,h,c,m=16)=>M(m,()=>B((x+X)/2,y,(z+Z)/2,X-x,h,Z-z,c));
  // Grass and paving are two interlocking layers. The ring walk remains
@@ -277,7 +305,7 @@ function westGarden(api){
     [-404.62,169.28,1.071],[-383.47,168.942,1.092],[-393.8,203.151,.752],[-421.37,203.61,.708],
     [-412.61,220.947,.953],[-389.69,220.27,.822],[-446.49,214.898,1.282],[-428.43,221.03,.864],[-464.11,203.703,1.187],[-438.08,218.618,1.028]
  ]){
-    window.BuptShaheBanks?.tree(api,x,z,size,'young');
+    tree(x,z,size,'young');
  }
  // The adjacent lawn and 5 × 3 outdoor courts come from the public
  // planning drawing. No assumption that the courts have opened.
@@ -313,31 +341,114 @@ function westGarden(api){
  }
  // A band of trees and a softer hedge separate the angled parcel
  // and the courts from the open ground shown on the planning image.
- const bank=window.BuptShaheBanks;
  for(let i=0;i<14;i++){
-   // The former fifth sapling grew through the name wall's flowerbed.
-   if(i===5)continue;
    const x=-470+6.55*i,r=N(i,103);
    const z=26.16+r*1.73;
-   bank?.tree(api,x,z,.987+.37*r,i%3?'young':'pine');
-   bank?.shrub(api,x+1.88,z+.98,1.93+r,.78+.44*r);
+   tree(x,z,.987+.37*r,i%3?'young':'pine');
+   shrub(x+1.88,z+.98,1.93+r,.78+.44*r);
  }
  for(let i=0;i<20;i++){
    const x=-474.85+i*3.91,r=N(i,18.13),z=Math.min(228.75,193+(x+474.85)*1.04)+r*2;
-   bank?.tree(api,x,z,1.12+.366*r,i%4?'young':'pine');
-   if(i%2===0)bank?.shrub(api,x+1.81,z+1.83,1.39+r,.59+.28*r);
+   tree(x,z,1.12+.366*r,i%4?'young':'pine');
+   if(i%2===0)shrub(x+1.81,z+1.83,1.39+r,.59+.28*r);
  }
  for(const [x,z] of [[-444.43,193.26],[-447.026,190.02],[-448.93,188.09],[-451.15,186.24],[-456.18,180.04],[-442.13,189.665],[-441.991,192.02],[-445.27,186.27],[-406.51,190.76],[-406.46,203.2]]){
-    bank?.shrub(api,x,z,1.376+.49*N(x,z),.404+.18*N(z,x));
+    shrub(x,z,1.376+.49*N(x,z),.404+.18*N(z,x));
  }
  for(let j=0;j<21;j++)for(const x of [-472.72,-431.399]){
     const z=32.71+j*6.89+.918*N(x,j);
-    if(![46.2,146.39,162].some(k=>Math.abs(z-k)<3.97))window.BuptShaheBanks?.tree(api,x+.49*N(j,x),z,.881+.358*N(x,j),'young');
+    if(![46.2,146.39,162].some(k=>Math.abs(z-k)<3.97))tree(x+.49*N(j,x),z,.881+.358*N(x,j),'young');
  }
 }
 
+// The long street views need real returns rather than flat signs. Use
+// the photographed gray piers, warm louvers and paired glazing as a
+// family resemblance. Only the hand-built arcade below has a number.
+function yannanWing(b,a){
+ const {x,z,w,d,h}=b,{box:B,quad:Q,mat:M,noise:N,shade:S}=a;
+ const office=b.yannan==='信息楼',wash=office?'#ab927e':'#a79885',eave='#dfd9c9';
+ M(27,()=>B(x,0,z,w,h,d,wash));
+ M(22,()=>{
+  B(x,h-.21,z,w+.36,.26,d+.36,eave);
+  B(x,h+.052,z,w-.46,.061,d-.46,'#847c74');
+  B(x-.14*w,h+.11,z+.122*d,Math.min(4.6,w*.46),1.41,Math.min(5,d*.35),'#b3a799');
+ });
+ const levels=Math.round(h/3.55),base=3.66,pitch=(h-.73-base)/(levels-1);
+ for(const [nx,nz] of [[-1,0],[1,0],[0,-1],[0,1]]){
+   const width=nx?d:w,fx=x+nx*w/2,fz=z+nz*d/2;
+   const at=(u,y,t)=>[fx+nz*u+nx*t,y,fz-nx*u+nz*t];
+   const rect=(u,y,W,H,T,col,m=16)=>M(m,()=>Q(at(u,y,T),at(u+W,y,T),at(u+W,y+H,T),at(u,y+H,T),col,.91+.07*nz-.048*nx,[nx,0,nz]));
+   const cuboid=(u,y,W,H,dep,col)=>M(22,()=>B(...at(u,y,dep*.5+.015),nx?dep:W,H,nx?W:dep,col));
+   const side=width<18.25&&!office;
+   const stepCount=side?1:Math.max(2,Math.round((width-1.32)/4.03)),stride=(width-1.32)/stepCount;
+   const enter=nz===1&&(!side||office),door=Math.floor(stepCount*.48);
+   rect(-width/2,.02,width,.46,.021,'#6d625a',32);
+   rect(-width/2,base-.3,width,.31,.03,'#c2b59f',22);
+   rect(-width/2,h-.41,width,.142,.065,'#655e56');
+   // No need to populate a sealed party wall. Other short returns
+   // carry a single stairwell slit, full-width runs have paired panes.
+   for(let j=0;j<stepCount;j++){
+     const center=-width/2+.66+(j+.5)*stride;
+     const [px,,pz]=at(center,0,.265);
+     if(c.buildings.some(q=>q!==b&&q.yannan&&Math.abs(q.x-px)<q.w/2&&Math.abs(q.z-pz)<q.d/2))continue;
+     const ww=side?1.67:stride*.665,u=center-ww*.5;
+     if(side){
+       rect(u-.54,.56,ww+1.08,h-1.02,.041,'#8b7e72',27);
+       for(const dir of [-1,1]){
+         cuboid(center+dir*1.491,.46,.24,h-.79,.205,'#d0c6b5');
+         const rib=center+dir*width*.33;
+         // Tall, shuttered air wells flank the stair. Watch how their
+         // near and far reveals separate when riding past a corner.
+         rect(rib-.395,.67,.79,h-1.12,.051,'#54483f',27);
+         for(let j=0;j<5;j++)cuboid(rib-.286+j*.144,.68,.077,h-1.19,.143,'#996d50');
+         for(let j=0;j<levels-1;j++)cuboid(rib,base+j*pitch,.975,.113,.183,'#c2b5a4');
+       }
+     }
+     else {
+      const rib=center+stride*.424;
+      cuboid(rib,base+.08,.205,h-base-.61,.142,'#c4b7a4');
+      if(j%3===1){
+        rect(rib-.52,base,.31,h-base-.49,.034,'#705342',27);
+        for(let r=0;r<3;r++)rect(rib-.5+r*.106,base,.038,h-base-.49,.093,'#b58c66');
+      }
+     }
+     for(let k=0;k<levels;k++){
+       const seed=N(px+k*101,pz-j*3.47);
+       if(!k&&enter&&j===door){
+         const span=office?3.82:3.09;
+         rect(center-span/2,.055,span,3.02,.078,'#3f494c');
+         for(let t=-1;t<=1;t+=2){
+          rect(center+t*span*.244-span*.215,.172,span*.43,2.24,.098,'#5d7174',21);
+          rect(center+t*.172,.838,.036,.68,.146,'#c7c9bd');
+         }
+         cuboid(center,2.729,span+1.21,.201,1.36,'#ddd4c0');
+         cuboid(center,.014,span+1.69,.078,1.71,'#a3988a');
+         continue;
+       }
+       const y=k?base+(k-1)*pitch+.622:.678,hh=k?pitch*.567:1.912;
+       rect(u-.079,y-.069,ww+.158,hh+.127,.058,'#3e4241');
+       rect(u,y,ww,hh,.073,S(k?'#7e9eab':'#4b656e',.723+seed*.406),21);
+       const cut=j%2===0?.36:.64;
+       rect(u+(j%2?0:ww*cut),y+.03,ww*.64,hh*.71,.093,S(seed>.66?'#a39c8d':'#50616b',.76+seed*.34),seed>.66?23:21);
+       rect(u+ww*cut-.029,y,.058,hh,.106,'#383a39');
+       rect(u,y+hh*.715,ww,.061,.111,'#414544');
+       if(k){
+         const p=u-.127,q=u+ww+.127;
+         rect(p,y-.118,q-p,.072,.201,'#d3cbbd',22);
+         M(22,()=>Q(at(p,y-.046,.061),at(q,y-.046,.061),at(q,y-.046,.201),at(p,y-.046,.201),'#b9b2a8',1.071,[0,1,0]));
+         if(seed>.766){
+           rect(p+.11,y-.471,ww*.66,.302,.072,'#77685b',27);
+           for(let j=0;j<3;j++)rect(p+.16,y-.422+.086*j,ww*.61,.033,.107,'#b6a78f');
+         }
+       }
+     }
+   }
+ }
+ return true;
+}
 function dormModel(b,a){
  if(b.yanxi)return westWing(b,a);
+ if(b.yannan&&b!==dorm)return yannanWing(b,a);
  if(b.type!=='dorm'||b!==dorm)return false;
  const {box:B,quad:Q,shade:S,noise:N,mat:M=(_,fn)=>fn()}=a,{x,z,w,d,h}=b, front=z+d/2;
  const base='#b8ac99',rim='#353535',grey='#988d82';
@@ -565,6 +676,23 @@ function dormPlate(a,pt){
 function ground(a){
  westGarden(a);
  const {box:B,flat:F,quad:Q,tri:T,shade:S,noise:N,mat:M}=a;
+ // Break the skyline without building an opaque wall of foliage.
+ // Embedded path lights and curb joints pick out the breaks at night.
+ for(const [i,t] of residenceTrees.entries()){
+   const {x,z}=t;
+   if(i%3!==1)for(const dz of [-1.33,-.59,.61,1.45]){
+     window.BuptShaheBanks?.shrub(a,x,z+dz,.802+.26*N(i,dz),.45+.29*N(dz,i));
+   }
+   if(i%3===0){
+     const dir=x< -250?1:-1,px=x+dir*.386,pz=z+1.96;
+     M(16,()=>{
+       B(px,.014,pz,.125,.724,.128,'#4a4d48');
+       B(px,.712,pz,.173,.056,.176,'#555853');
+       B(px,.874,pz,.189,.061,.189,'#484c49');
+     });
+     M(23,()=>B(px,.753,pz,.153,.129,.155,'#efdcaf'));
+   }
+ }
  // In the two nearby pictures, planks meet the railing; don't apply the
  // deck detail to the whole lake or to the narrow curved asphalt paths.
  for(const [a,b,l,r] of raised){

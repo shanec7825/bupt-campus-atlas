@@ -34,6 +34,7 @@ function crown(x,y,z,w,h,c,n=8){for(let j=0;j<n;j++){const a=j*6.283/n,b=(j+1)*6
 // as one alpha-cut, camera-facing leaf cluster on the 2D fallback.
 function softwareLeaves(x,y,z,rx,ry,tone,seed,triangles){
  if(!software)return false;
+ if(!lod?.far)season?.canopy?.(x,y,z,rx);
  vertexCount+=triangles*3;
  faceDefs.push({p:[[x-rx,y-ry,z],[x+rx,y-ry,z],[x+rx,y+ry,z],[x-rx,y+ry,z]],c:hex(tone),
    material,lod,leaf:Math.floor(Math.abs(seed)*827.3)%4+1});
@@ -49,13 +50,13 @@ function leafTile(q){
  const tint=q.c[0]/(q.c[1]+.001),golden=m===9||season?.current==='autumn'&&(m===17||m===18);
  const tone=golden&&tint>1.04?(tint>1.204?4:3):tint<.78?0:tint<.913?1:2;
  const light=q.c[1]<.351?0:q.c[1]<.44?1:2;
- const far=q.d>100?2:0;
+ const far=q.d>119?2:q.d>63?1:0;
  const key=variant+tone*8+light*40+far*120+(dusk?360:0)+(m===18?720:0);
  if(leafTiles.has(key))return leafTiles.get(key);
  const tex=document.createElement('canvas');tex.width=tex.height=m!==18&&season&&season.current!=='original'?144:88;
  const g=tex.getContext('2d');
  if(!g||typeof g.arc!=='function')return null;
- const color=finishColor(shade((season?.palette||['#425939','#536337','#676b39','#aa9330','#a77c29'])[tone],.83+light*.18),[.032,.124,.21][far],dusk?1:0);
+ const color=finishColor(shade((season?.palette||['#425939','#536337','#676b39','#aa9330','#a77c29'])[tone],.795+light*.148),[.018,.123,.225][far],dusk?1:0);
  const rgba=(k,a=1)=>'rgba('+color.map(v=>Math.round(v*255*k)).join(',')+','+a+')';
  const seed=variant*72.9;
  function circle(x,y,r,shade){
@@ -247,7 +248,7 @@ function sunShadows(){
  for(const b of campus.buildings){
   if(b.w<4||b.d<4||b.h<3||b.type==='gate')continue;
   const q=[[b.x-b.w/2,b.z-b.d/2],[b.x+b.w/2,b.z-b.d/2],[b.x+b.w/2,b.z+b.d/2],[b.x-b.w/2,b.z+b.d/2]];
-  const x=b.h*(dusk?1.02:.48),z=b.h*(dusk?.5:.25);
+  const x=b.h*(campusID==='shahe'?(dusk?1.36:-.63):(dusk?1.22:.66)),z=-b.h*(dusk?.69:.55);
   localShade(hull([...q,...q.map(([a,b])=>[a+x,b+z])]),dusk?.235:.235);
  }
 }
@@ -433,11 +434,31 @@ function streetDetails(paths){
   }
  }
 }
+// Software has no per-pixel wall shader. Bake the local building material
+// response once per face, before culling or fog. Don't alter geometry,
+// dark outlines, labels, blue running surfaces or dynamic actor pigments.
+function paperStock(c,m,x,y,z,low,glass,tall){
+ if(m===3||m===4){
+  const l=.213*c[0]+.715*c[1]+.072*c[2];
+  return [.81*c[0]+.19*l-.019,.81*c[1]+.19*l-.008,.81*c[2]+.19*l+.008];
+ }
+ if(low||tall<.05||m>=58||m===9||m===10)return c;
+ if(glass){
+  const t=clamp((y-1.4)/8,0,1), a=t*t*(3-2*t),v=.022*(noise(x+z,9.2)-.5);
+  return [c[0]*.58+.058+.101*a+v,c[1]*.59+.081+.127*a+v,c[2]*.61+.085+.168*a+v];
+ }
+ if((!m||campusID==='shahe'&&(m===20||m===26||m===43))&&c[0]>1.21*c[1]&&c[1]>1.05*c[2]&&y>.12){
+  const l=.213*c[0]+.715*c[1]+.072*c[2], gain=.875+.09*clamp(y/1.93,0,1);
+  return c.map(v=>(.805*v+.195*l)*gain);
+ }
+ return c;
+}
 function compileScene(){
  season?.begin(campusID,dusk,!!software,world);leafTiles.clear();
  const seasonalLod=max=>{lod=max&&software?{max}:null};
  driveSolids=window.BuptDriveModel?.terrain?[]:null;
  geom=[];faceDefs=[];vertexCount=0;const [l,t,r,b]=campus.worldBounds||campus.bounds;
+ if(software)season?.startExposure?.(campus.worldBounds||campus.bounds);
  slab((l+r)/2,-.05,(t+b)/2,r-l+1000,b-t+1000,'#617044','grass');
  for(let z=Math.floor((t-32)/23)*23;z<b+32;z+=23)for(let x=Math.floor((l-32)/23)*23;x<r+32;x+=23)slab(x,-.016,z,23,23,shade('#63754a',.91+noise(x,z)*.12),'grass');
  const paths=campus.paths||[];
@@ -486,7 +507,7 @@ function compileScene(){
    if(p.type==='field'){for(const a of [-.43,.43])flat(p.x+p.w*a,y+.002,p.z,.12,p.d*.86,'#dbe1ac');for(const a of [-.43,0,.43])flat(p.x,y+.002,p.z+p.d*a,p.w*.86,.12,'#dbe1ac')}
    if(p.type==='court'){
     const ww=p.w*.83,dd=p.d*.82;
-    for(const a of [-.5,.5]){flat(p.x+a*ww,y+.002,p.z,.095,dd,'#e0dbc9');flat(p.x,y+.002,p.z+a*dd,ww,.095,'#e0dbc9')}
+    for(const a of [-.5,.5]){flat(p.x+a*ww,y+.002,p.z,.095,dd,'#e0dbc9');flat(p.x,y+.002,p.z+a*dd,ww,.095,'#e0dbc9')} 
     const across=p.w>p.d;flat(p.x,y+.002,p.z,across?.1:ww,across?dd:.1,'#e0dbc9');
    }
 
@@ -500,12 +521,15 @@ function compileScene(){
   window.BuptHaidianPrecinct?.grounds({...detailAPI,distanceBand});
  }
  campus.buildings.forEach(b=>{
+  const first=faceDefs.length;
   if(campusID!=='haidian'||!window.BuptHaidianPrecinct?.model(b,detailAPI))model(b);
+  if(software&&campusID==='shahe'&&b.type==='library')season?.castArcade?.(b,faceDefs,first);
  });
- const fieldwork=windPark()&&herbarium?.make({gl,soft:software,variant:season?.current||'original',
+ const fieldwork=(windPark()||window.BuptCampusEcology)&&herbarium?.make({gl,soft:software,variant:season?.current||'original',
   lowPoly,noise,mat:detailAPI.mat,branch:treeFork,
   leaf(k,m,x,y,z,w,h,c,range,min=0){
    const r=.45*w,v=.438*h,cy=y+.494*h;
+   if(m===64||m===65)season?.canopy?.(x,cy,z,r);
    vertexCount+=12;
    faceDefs.push({p:[[x-r,cy-v,z],[x+r,cy-v,z],[x+r,cy+v,z],[x-r,cy+v,z]],
     material:m,c,leaf:-1-k,lod:{max:range,min,far:m===67||min>0}});
@@ -516,7 +540,12 @@ function compileScene(){
   const base=o.tint||['#526549','#506a4a','#667b47','#5e6f49','#526443','#737b50'][i%6];
   const col=season?season.crown(o,i,base):base;
   const shaded=col&&software&&campusID==='haidian'&&window.BuptHaidianPrecinct?.canvasTreeShade?.(o,i,dusk,localShade,noise);
-  if(col&&!shaded&&i%2===0)localShade(hull([[x-1.3*s,z-.58*s],[x+.15*s,z-1.15*s],[x+1.22*s,z-.28*s],[x+3.7*s,z+1.54*s],[x+2.55*s,z+2.15*s],[x+.84*s,z+1.3*s]]),.13);
+  if(col&&!shaded&&i%2===0){
+   const dx=campusID==='shahe'?(dusk?1.36:-.63):(dusk?1.22:.66),dz=dusk?-.69:-.55;
+   const points=[[-1.2,-.71],[.08,-1.16],[1.15,-.42],[1.31,.83],[.42,1.25],[-.86,.74]]
+    .map(([u,v])=>[x+s*(u+3.69*dx),z+s*(v+3.69*dz)]);
+   localShade(hull([[x,z],...points]),.16);
+  }
   const trunk=o.birch?'#e0d8c6':['#655544','#746855','#5c4c3d','#8c826f','#6f6250'][i%5];
   const taper=o.tint ? .718 : 1;
   stem(x,z,.15*s*taper,2.75*s,trunk,i,o.birch);
@@ -528,6 +557,7 @@ function compileScene(){
   lod=old;
 
   if(o.park&&fieldwork){fieldwork.crown(o,i,col,trunk);continue}
+  if(fieldwork&&window.BuptCampusEcology?.canopy(campusID,o,i,col,trunk,fieldwork,treeFork))continue;
   if(!col){season.winterCrown(detailAPI,o,i,localShade,seasonalLod);continue}
   const form=i%6===1?1:i%6===4?2:0;
   const rt=noise(i+10,26)*6.283,T=Math.sin(rt),U=Math.cos(rt);
@@ -554,8 +584,9 @@ function compileScene(){
  if(campusID==='shahe'){
   window.BuptShaheFieldDetail?.landscape?.(campus,detailAPI);
  }
+ window.BuptCampusEcology?.geometry(campus,campusID,fieldwork,detailAPI);
  windPark()?.geometry(detailAPI,window.BuptSeasons?.current,fieldwork);
- if(gl)windPark()?.atmosphere?.(detailAPI);
+ if(gl)window.BuptWindPark?.atmosphere?.(detailAPI);
  pavement=null;
  if(driveSolids){
   driveNet=window.BuptDriveModel.terrain(campus,life,driveSolids,trackCourts);
@@ -582,7 +613,7 @@ function compileScene(){
    // A planked deck / raised paving must paint with its supporting slab,
    // never be depth-sorted as a wall against it.
    const low=shadow!==undefined||top<=.041||
-       (campusID==='shahe'&&top===base&&top<=.095&&material!==58&&(!normal||x< -377&&z>29&&normal[1]===1))||
+       (campusID==='shahe'&&top===base&&top<=.095&&material!==58&&(!normal||x< -254&&z>26&&normal[1]===1))||
        // Keep the lawn in S1 below its interlocking bands of paving.
        // Rear apron faces above .14 are the walkable raised landing.
        (campusID==='shahe'&&x>162&&x<252&&z>20&&z<102&&top===base&&top<=.14&&normal?.[1]===1);
@@ -591,7 +622,8 @@ function compileScene(){
    const size=max(tall,extent),range=material===59?848:lod?.max??(
      lod?.far ? 390:low? (size<.26?45:size<1?87:370+extent):
      size<.09?21:size<.39?48:size<.97?70:size<2?157:size<5?225:370+extent);
-   const face={p,c:season?season.ground(c,material,y):c,leaf,x,y,z,low,extent,tall,shadow,isGlass,lod,normal,material:campusID==='shahe'&&material===39?4:material,index:cpuScene.length,
+   const source=season?season.ground(c,material,y):c;
+   const face={p,c:paperStock(source,material,x,y,z,low,isGlass,tall),leaf,x,y,z,low,extent,tall,shadow,isGlass,lod,normal,material:campusID==='shahe'&&material===39?4:material,index:cpuScene.length,
      radius:sqrt(radSq+tall*tall*.25),range2:range*range};
    if(band)face.band=band;
    cpuScene.push(face);
@@ -626,13 +658,20 @@ uniform vec3 eye;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec3 grade(vec3 c,float d){
+  // A cool bounce belongs to the shadows; sunlight stays on the shoulders.
+  // Compress only vivid pigments. Neutral lettering and pavement retain
+  // their value range, blue track rubber and blood-orange brick stay local.
   float lum=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(lum),c,1.13);
-  float tone=smoothstep(.04,.99,lum);
-  c+=(tone-lum)*.126;
-  vec3 light=mix(vec3(.98,1.00,1.01),vec3(1.083,.973,.84),d);
-  vec3 shade=mix(vec3(.027,.040,.056),vec3(.031,.032,.052),d);
-  return clamp(c*light+shade*(1.-tone)*(.56+d*.24),0.,1.);
+  float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+  float pigment=smoothstep(.16,.55,chroma);
+  float tone=smoothstep(.032,.99,lum);
+  float bounce=(1.-tone)*(1.-tone);
+  c=mix(vec3(lum),c,1.-.185*pigment);
+  c+=(tone-lum)*.107;
+  c+=mix(vec3(.027,.047,.071),vec3(.045,.044,.075),d)*bounce;
+  c+=vec3(.026,.012,-.006)*tone;
+  c-=max(vec3(0.),c-.824)*.275;
+  return clamp(c,0.,1.);
 }
 ${window.BuptShaheSurface?.fragment||''}
 ${haidianSun?.declarations||''}
@@ -646,7 +685,7 @@ void main(){
  vec3 c=vColor;
  // On a 700 m road slab interpolated vertex distances can exceed 300 m
  // immediately under the player, wrongly fogging the lane but not its shadows.
- float groundDistance=m>1.5&&m<2.5?length(eye-vPoint):distanceV;
+ float groundDistance=length(eye-vPoint);
  float near=1.-smoothstep(12.,97.,groundDistance), fine=1.-smoothstep(5.,33.,groundDistance);
  float grain=(h(floor(p*88.+vPoint.y*21.))-.5)*fine;
  float stain=n(p*1.58)-.5,broad=n(p*.34)-.5;
@@ -655,7 +694,20 @@ void main(){
  ${window.BuptShaheSurface?'if(shaheScene>.5 && ((m>6.5 && m<7.5) || m>10.5)){c=shaheSurface(c,p,length(eye-vPoint));}else':''}
  ${window.BuptHaidianPrecinct?.lawnGL||''}
  ${window.BuptShaheSurface?.lawnGL||''}
- if(m>.38&&m<.49){
+ if(m<.085&&vPoint.y<.046){
+  // Don't evaluate a vertical wall texture on horizontal stone. The
+  // C-library's shared paving continues beneath both overhead galleries.
+  float k=h(floor(p*67.))-.5;
+  c*=1.+stain*.108+broad*.107+k*.105*fine;
+  if(shaheScene>.5&&p.x>25.&&p.x<143.&&abs(p.y+83.)<10.4&&vPoint.y>=.028){
+   vec2 cell=p/vec2(1.18,.761);
+   vec2 rim=abs(fract(cell+.5)-.5);
+   float gap=1.-smoothstep(.003,.016,min(rim.x,rim.y));
+   float shoulder=smoothstep(5.72,11.53,abs(p.y+83.));
+   c*=.956+.079*(h(floor(cell))-.5)*near-.182*fine*gap-.177*shoulder;
+   c+=vec3(.021,.028,.036)*n(p*.92);
+  }
+ }else if(m>.38&&m<.49){
   // Near characters use the palette painted onto their mesh, not wall texture.
   c*=1.+(n(vec2(p.x+p.y,vPoint.y)*12.)-.5)*.018*fine;
  }else if(m>.5&&m<1.5){
@@ -679,14 +731,26 @@ void main(){
 
  }else if(m>2.5&&m<4.5){
   bool brick=m>3.5;
-  vec2 f=p/(brick?vec2(.28,.15):vec2(.69,.61));
+  vec2 size=brick?vec2(.28,.15):vec2(.69,.61);
+  vec2 f=p/size;
   f.x+=brick?mod(floor(f.y),2.)*.5:0.;
   vec2 ij=floor(f), a=fract(f);
-  float z=min(min(a.x,1.-a.x),min(a.y,1.-a.y));
-  float grout=1.-smoothstep(.010,.046,z);
-  c*=1.+(h(ij)-.5)*(brick?.28:.21)*near+stain*.14;
-  c=mix(c,c*.70,grout*near);
-  c+=smoothstep(.029,.053,z)*(1.-smoothstep(.055,.08,z))*.040*near+grain*.20;
+  // Joint widths are in metres. Keep a sub-pixel seam's *area* as the
+  // camera pulls back, not its darkness; this stops the black wire grid.
+  vec2 edge=min(a,1.-a)*size;
+  float rim=min(edge.x,edge.y);
+  float flake=h(floor(p*108.))-.5;
+  float variation=n(p*18.3)-.5;
+  float joint=(brick?.0022:.00285)+variation*.0014;
+  float footprint=max(.0006,groundDistance*.00116);
+  float spread=joint+footprint;
+  float grout=(1.-smoothstep(.13*joint,spread,rim))*(joint/spread);
+  float chip=(h(ij)-.5)*(brick?.164:.097);
+  float deposit=n(p*vec2(3.8,2.24)+stain*.32)-.5;
+  c*=1.+chip*near+stain*.068+broad*.044;
+  c=mix(c,c*vec3(.854,.863,.873),grout*near);
+  c+=smoothstep(joint,joint+.003,rim)*(1.-smoothstep(joint+.004,joint+.009,rim))*.014*fine;
+  c+=(flake*.055+grain*.041+variation*.044)*fine+.026*deposit*near;
  }else if(m>4.5&&m<6.5){
   c*=1.+stain*.23+broad*.13+grain*.24;
  }else if(m>6.5&&m<7.5){
@@ -728,7 +792,14 @@ void main(){
    float sky=smoothstep(.13,.57,horizon+skyline);
    float clouds=smoothstep(.54,.77,n(vec2(wall.x*.354,wall.y*.53)+v.xz*2.1))*sky*.115;
    float bottom=1.-smoothstep(.04,.33,fract(vPoint.y*.23));
-   c=mix(c*vec3(.58,.66,.68),vec3(.44,.64,.79),(.23+.45*sky)*near)+clouds;
+   // Reflections follow a common horizon. Low panes pick up ground and
+   // tree silhouettes; upper panes catch the blue overcast, not the sun.
+   float canopy=n(vec2((wall.x+v.x*6.)*.31,7.8))*.51+n(vec2(wall.x*.69,7.92))*.19;
+   vec3 low=mix(vec3(.16,.213,.231),vec3(.306,.368,.313),canopy);
+   vec3 air=mix(vec3(.441,.569,.669),vec3(.705,.634,.566),dusk);
+   air+=vec3(.066,.058,.044)*skyline;
+   vec3 reflected=mix(low,air,smoothstep(1.4,8.7,wall.y-canopy*3.)*(.47+.53*sky));
+   c=mix(c*vec3(.82,.84,.854),reflected,.205+.224*near)+clouds*.55;
    c*=1.-bottom*.14;
   }else if(brick){
    float row=vPoint.y/mix(.223,.077,shaheScene);
@@ -745,11 +816,30 @@ void main(){
  }
  ${season?.surfaceGL||''}
  ${haidianSun?'if(hdView.w>.25)c=hdSunlight(c,p);':''}
+ // Keep ceramic red away from pure signal red without muting signs or
+ // limbs. The warm upper ashlar and its cool damp footing read as one.
+ bool wallMat=m<.095||(shaheScene>.5&&(abs(m-20.)<.42||abs(m-26.)<.42||abs(m-43.)<.42));
+ if(wallMat&&vPoint.y>.12&&vColor.r>1.21*vColor.g&&vColor.g>1.05*vColor.b){
+   float grit=n(vec2(p.x+p.y,vPoint.y)*vec2(.35,.88));
+   float foot=smoothstep(.07,1.93,vPoint.y+.19*grit);
+   float y=dot(c,vec3(.2126,.7152,.0722));
+   c=mix(vec3(y),c,.805)*(.875+.09*foot+.062*(grit-.5));
+   c+=vec3(.002,.012,.02)*(1.-foot);
+ }
+ if(abs(m-9.)<.45||m>63.5&&m<67.5){
+   float lift=smoothstep(.16,.755,c.g);
+   c+=mix(vec3(-.015,.008,.024),vec3(.028,.017,.005),lift);
+ }
+ if(abs(m-3.)<.45||abs(m-4.)<.45){
+   c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),.19);
+   c+=vec3(-.019,-.008,.008);
+ }
  c=grade(c,dusk);
  vec3 fog=mix(vec3(.69,.78,.84),vec3(.80,.64,.53),dusk);
  ${season?.aerialGL||''}
  ${window.BuptWindPark?.haze||''}
- gl_FragColor=vec4(mix(c,fog,clamp(1.-exp(-groundDistance*.00124),0.,.90)),1.);
+ float depthMist=.095*smoothstep(31.,161.,groundDistance)*(1.-smoothstep(13.,120.,eye.y));
+ gl_FragColor=vec4(mix(c,fog,clamp(1.-(1.-depthMist)*exp(-groundDistance*.00115),0.,.90)),1.);
 }`;
 function initGL(){
  try{
@@ -761,7 +851,7 @@ function initGL(){
   gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   for(const [name,offset] of [['point',0],['color',12],['material',24]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,name==='material'?1:3,gl.FLOAT,false,28,offset)}
   gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
- }catch(e){gl=null;try{software=world.getContext('2d',{alpha:true});}catch{}
+ }catch(e){gl=null;try{software=world.getContext('2d',{alpha:true});}catch{} 
  if(!software){sceneError='3D 未启动，仍可查阅地标';console.warn(e.message)}
  }
 }
@@ -783,7 +873,7 @@ function drawGroundDetail(q,c,width,height,dot){
  };
  software.save();software.clip();
  if(m===3||m===4){
-   const dx=m===3?.69:.30,dz=m===3?.61:.18;
+   const dx=m===3?.69:.28,dz=m===3?.61:.15;
    const colors=['rgba(255,241,213,.062)','rgba(84,75,68,.065)','rgba(115,107,101,.075)','rgba(226,214,197,.085)'];
    for(let k=0;k<4;k++){
      software.fillStyle=colors[k]; software.beginPath();
@@ -800,7 +890,7 @@ function drawGroundDetail(q,c,width,height,dot){
      }
      software.fill();
    }
-   software.lineWidth=m===3?.79:.65;software.strokeStyle=m===3?'rgba(66,57,49,.22)':'rgba(63,51,42,.24)';
+   software.lineWidth=m===3?.65:.56;software.strokeStyle=m===3?'rgba(62,68,75,.146)':'rgba(68,54,49,.18)';
    software.beginPath();
    for(let j=Math.floor(z0/dz);j*dz<z1;j++){
     const z=j*dz;seg(x0,z,x1,z);
@@ -842,10 +932,14 @@ function drawGroundDetail(q,c,width,height,dot){
 }
 const finishColor=(c,fog,mode)=>{
  const l=c[0]*.2126+c[1]*.7152+c[2]*.0722;
- const t=clamp((l-.04)/.95,0,1), curve=(t*t*(3-2*t)-l)*.126;
- const white=season?.white||(mode?[1.083,.973,.84]:[.98,1,1.01]), sky=season?.haze||(mode?[.80,.64,.53]:[.69,.78,.84]);
- const shadow=mode?[.031,.032,.052]:[.027,.040,.056];
- return c.map((v,i)=>clamp(mix((l+(v-l)*1.13+curve)*white[i]+shadow[i]*(1-t)*(.56+mode*.24),sky[i],fog),0,1));
+ const t=clamp((l-.032)/.958,0,1),tone=t*t*(3-2*t);
+ const dust=clamp((Math.max(...c)-Math.min(...c)-.16)/.39,0,1),sat=1-.185*dust*dust*(3-2*dust);
+ const white=season?.white||[1,1,1],sky=season?.haze||(mode?[.80,.64,.53]:[.69,.78,.84]);
+ const shade=mode?[.045,.044,.075]:[.027,.047,.071],sun=[.026,.012,-.006];
+ return c.map((v,i)=>{
+  const p=l+(v-l)*sat+(tone-l)*.107+shade[i]*(1-tone)*(1-tone)+sun[i]*tone;
+  return clamp(mix((p-Math.max(0,p-.824)*.275)*white[i],sky[i],fog),0,1);
+ });
 };
 let grainTile;
 function cpuGrain(){
@@ -1054,7 +1148,13 @@ function cpuRender(width,height){
 
   const sc=x*side[0]+z*side[2];if(abs(sc)>sx*dc+r*marginX)continue;
   const uc=x*up[0]+y*up[1]+z*up[2];if(abs(uc)>sy*dc+r*marginY)continue;
-  const d=sqrt(d2);
+  // Long road centres may be behind the horizon while their near ends
+  // touch our shoes. Use their actual nearest point just for shading/LOD.
+  let d=sqrt(d2);
+  if(q.low&&q.extent>10&&!air&&q.material>=2&&q.material<=4&&q.p.length===4){
+   const a=q.p[0],b=q.p[2];
+   d=Math.hypot(max(0,abs(x)-abs(a[0]-b[0])*.5),max(0,abs(z)-abs(a[2]-b[2])*.5));
+  }
   if(q.material!==59&&d-q.extent>cutoff)continue;
   if(q.leaf&&dc>.28&&document.createElement&&typeof software.drawImage==='function'){
     const scale=F*height*.5/dc;
@@ -1081,7 +1181,7 @@ function cpuRender(width,height){
   // The short return walls at the hall have windows and a through-opening.
   // Anchor these to their plane, not a centre often behind the balcony.
   const shortPier=campusID==='shahe'&&q.material===32&&q.extent>.64&&q.extent<4.4;
-  const yanxi=campusID==='shahe'&&v[0]< -381&&v[0]> -466&&v[2]>166&&v[2]<220&&q.material>=16&&q.material<=32;
+  const yanxi=campusID==='shahe'&&v[0]< -259&&v[0]> -422&&v[2]>149&&v[2]<222&&q.material>=16&&q.material<=32;
   const gallery=campusID==='shahe'&&flatX&&v[0]>179&&v[0]<252&&v[2]>21&&v[2]<132&&q.material>=16&&q.material<=32;
   // At the oblique gate postcard, centroids alone sort the wall over
   // its own gold caption, and the portal box over half a panel.
@@ -1099,7 +1199,7 @@ function cpuRender(width,height){
   // masonry painter's-order issue as axis-aligned walls. Only include
   // those authored planes, not leaves, angled ramps or background hills.
   else if(yanxi&&!flatX&&!flatZ&&norm&&norm[1]===0&&abs(norm[0]*forward[0]+norm[2]*forward[2])>.21){
-   // The southwestern dorm is rotated through 45 degrees.
+   // The southwestern dorm follows the angled edge of the site.
    depth=((v[0]-c.x)*norm[0]+(v[2]-c.z)*norm[2])/(norm[0]*forward[0]+norm[2]*forward[2]);
   }
   else if(norm&&norm[1]===0&&campusID==='shahe'&&v[0]>156&&(v[2]< -8||v[2]>166||v[0]>179&&v[2]>20&&v[2]<132)&&q.material>=16&&q.material<=32&&abs(norm[0]*forward[0]+norm[2]*forward[2])>.43){
@@ -1134,6 +1234,7 @@ function cpuRender(width,height){
  if(!replay){
   faces.sort((a,b)=>b.depth-a.depth);ground.sort((a,b)=>a.index-b.index);
   software.clearRect(0,0,width,height);
+  if(!air)season?.paintSky?.(software,c,width,height);
  }
  // Paint the water after the irregular bank margins but before the first
  // raised board. Otherwise triangles of the bank can cover the water.
@@ -1176,6 +1277,7 @@ function cpuRender(width,height){
  for(let idx=first;idx<=queued.length;idx++){
   if(idx===ground.length||idx===queued.length||idx===cut)flushSoil();
   if(idx===waterEnd)window.BuptShaheSurface?.canvasLake?.(software,c,faces,ground,width,height,dusk,moving,leafTile);
+  if(idx===ground.length&&!air&&!replay)season?.paperRoad?.(software,c,ground,width,height,moving,windPark()?.bridge);
   if(idx===ground.length&&!air&&!replay&&campusID==='shahe')window.BuptShaheSurface?.canvasTimber?.(software,c,width,height,dusk,moving);
   if(idx===cut)saveStill(pose,queued,idx,width,height);
   if(idx===queued.length)break;
@@ -1201,7 +1303,7 @@ function cpuRender(width,height){
    const slot=(dusk?64:0)+min(63,q.d*.09|0);
    if(face.slot!==slot){
     face.slot=slot;
-    const fog=1-Math.exp(-(slot%64)*.0141);
+    const fog=1-Math.exp(-(slot%64)*.0128)*(1-(air?0:.095)*clamp((slot%64-3)/12,0,1));
     if(q.shadow!==undefined)face.css='rgba(33,42,51,'+q.shadow*(1-fog)+')';
     else{
      const v=finishColor(q.c,fog,dusk?1:0);
@@ -1219,7 +1321,7 @@ function cpuRender(width,height){
    continue;
   }
   const fog=1-Math.exp(-q.d*(air?.00040:.00127));
-  const source=m===9?q.c.map((v,i)=>v*[1.01,1.10,.88][i]):q.c;
+  const source=q.c;
   const rgb=finishColor(source,fog,dusk?1:0);
 
   const tone=(r,g,b)=>'rgb('+[r,g,b].map(x=>Math.round(clamp(x,0,1)*255)).join(',')+')';
@@ -1228,9 +1330,9 @@ function cpuRender(width,height){
    let y0=Math.max(-1,Math.min(...q.screen.map(p=>p[1]))),y1=Math.min(height+1,Math.max(...q.screen.map(p=>p[1])));
    if(y1-y0>3){
     const reflection=software.createLinearGradient(0,y0,0,y1);
-    const w=clamp(q.raw.tall*.055,.16,1), skyTint=clamp((q.raw.p[0][1]-2)/80,-.025,.14);
-    reflection.addColorStop(0,tone(rgb[0]+.11*w,rgb[1]+.17*w+skyTint*.31,rgb[2]+.24*w+skyTint*.49));
-    reflection.addColorStop(.25,tone(rgb[0]+.05*w,rgb[1]+.09*w,rgb[2]+.14*w));
+    const w=clamp(q.raw.tall*.036,.18,.74), skyTint=clamp((q.raw.p[0][1]-2)/110,-.025,.087);
+    reflection.addColorStop(0,tone(rgb[0]+.113*w,rgb[1]+.124*w+skyTint*.26,rgb[2]+.145*w+skyTint*.31));
+    reflection.addColorStop(.25,tone(rgb[0]+.062*w,rgb[1]+.071*w,rgb[2]+.091*w));
     reflection.addColorStop(.56,tone(...rgb));
     reflection.addColorStop(.81,tone(rgb[0]*(1-.24*w),rgb[1]*(1-.23*w),rgb[2]*(1-.17*w)));
     reflection.addColorStop(1,tone(rgb[0]*(1-.38*w),rgb[1]*(1-.34*w),rgb[2]*(1-.25*w)));
@@ -1297,40 +1399,189 @@ const chaseActive=()=>!!(car&&mode==='drive'&&view==='street'&&chase?.state.exte
 // Bicycles borrow the instruments and render layer, not the car's footprint.
 const cycle=window.BuptBicycle?.create(window.BuptDriveModel,window.BuptChase);
 let bike=null,cruise=0,bikeBrake=false,touchSprint=false,lastPedal=-Infinity;
+let practiceHome=null,driftHold=false;
+let trailHome=null;
+const quietMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+if(quietMotion&&cycle){
+ cycle.state.reduced=quietMotion.matches;
+ quietMotion.addEventListener?.('change',e=>{cycle.state.reduced=e.matches});
+}
 const bikeActive=()=>!!(bike&&mode==='ride'&&view==='street'&&cycle?.state.external);
 const follower=()=>bikeActive()?cycle:chaseActive()?chase:null;
 const inFilm=()=>bikeActive()&&cycle.state.cinematic;
 const bikeOpen=(x,z)=>!walkSurface(x,z)&&allowed(x,z);
 function clearPedals(){
- cruise=0;bikeBrake=touchSprint=false;lastPedal=-Infinity;
+ cruise=0;keys.j=false;driftHold=bikeBrake=touchSprint=false;lastPedal=-Infinity;
 }
 function pauseRide(){
- clearPedals();if(bike)cycle.halt(bike);
+ clearPedals();if(!bike)return;
+ if(bike.practice){
+  // A blurred tab cannot finish an invisible trick. Park at the start
+  // and wait for the next explicit attempt instead of auto-restarting.
+  const ready=cycle.practice(driveNet,bikeOpen);
+  if(ready){placeRider(ready);return}
+ }
+ cycle.halt(bike);
 }
 function toggleCruise(){
- if(!bike||view!=='street'||!touring)return;
- cruise=cruise||bike.braking||bike.blocked||bike.speed<0?0:bike.speed>=2?bike.speed:4.75;
+ if(!bike||bike.practice||view!=='street'||!touring)return;
+ const launch=bike.race?.live?9.6:4.75;
+ cruise=cruise||bike.braking||bike.blocked||bike.speed<0?0:bike.speed>=2?bike.speed:launch;
  paintDriveHUD();world.focus?.({preventScroll:true});
 }
 function mountBike(x,z,heading,roadOnly=false){
  if(!roadOnly&&windPark()?.height(x,z)>.01)[x,z,heading]=windPark().trailhead;
  const next=cycle?.board(driveNet,bikeOpen,x,z,heading,roadOnly);
  if(!next)return false;
+ practiceHome=trailHome=null;
+ placeRider(next);
+ return true;
+}
+function placeRider(next){
  clearPedals();bike=next;cycle.reset(bike);carLook=0;
  pos=[bike.x,bike.z];yaw=bike.yaw;pitch=-.064;inspectedSpot=null;
- return true;
+}
+function rideOrigin(){
+ return {campus:campusID,x:bike.x,z:bike.z,yaw:bike.yaw,trailHome,
+  race:bike.race?{...bike.race}:null,external:cycle.state.external,cinematic:cycle.state.cinematic};
+}
+function returnRide(home){
+ if(!home)return;
+ practiceHome=trailHome=null;keys={};brakeHold=false;drag=null;drivePointers.clear();
+ if(campusID!==home.campus)select(home.campus);
+ start();pos=[home.x,home.z];yaw=home.yaw;
+ cycle.state.external=home.external;cycle.state.cinematic=home.cinematic;
+ if(!setMode('ride'))reset();
+ else if(home.race){trailHome=home.trailHome;bike.race=home.race}
+ status();world.focus?.({preventScroll:true});
+}
+function leavePractice(){
+ if(bike?.practice)returnRide(practiceHome);
+ else if(bike?.race)returnRide(trailHome);
+}
+function startTrail(restart=false){
+ if(!bike||bike.practice||!touring||view!=='street'||!window.BuptWindPark?.trail)return;
+ if(bike.race&&!restart){leavePractice();return}
+ const home=trailHome||rideOrigin(),best=bike.race?.best||0;
+ if(campusID!=='shahe'){
+  if(!cs.shahe)return;
+  select('shahe');start();setMode('ride');
+ }
+ const next=cycle.circuit(driveNet,bikeOpen);
+ if(!next){returnRide(home);return}
+ trailHome=home;keys={};brakeHold=false;drag=null;drivePointers.clear();
+ cycle.state.external=true;cycle.state.cinematic=false;
+ next.race.best=best;placeRider(next);status();world.focus?.({preventScroll:true});
+}
+function tryBackflip(){
+ if(!bike||!touring||view!=='street')return;
+ const p=bike.practice;
+ if(p?.phase==='run'){bikeBrake=true;return}
+ if(p?.phase==='air'||p?.phase==='land')return;
+ const home=practiceHome||rideOrigin();
+ // The only authored line lives beyond Shahe's boundary. Save both the
+ // original place and camera; returning never produces a moving spawn.
+ if(campusID!=='shahe'){
+  if(!cs.shahe||!window.BuptWindPark?.jump)return;
+  select('shahe');start();setMode('ride');
+ }
+ const next=cycle.practice(driveNet,bikeOpen,!!p);
+ if(!next){
+  if(campusID!==home.campus)returnRide(home);
+  if(bike){bike.yielding=true;bike.reason='yield'}
+  status();return;
+ }
+ practiceHome=home;keys={};brakeHold=false;drag=null;drivePointers.clear();
+ cycle.state.external=true;cycle.state.cinematic=false;
+ placeRider(next);status();world.focus?.({preventScroll:true});
 }
 function switchDriveCamera(){
  if(bike&&mode==='ride'&&view==='street'){
-  cycle.toggle(bike);carLook=0;pitch=-.064;drag=null;
+  if(bike.practice){cycle.state.sideOn=!cycle.state.sideOn;cycle.center()}
+  else cycle.toggle(bike);
+  carLook=0;pitch=-.064;drag=null;
   paintDriveHUD();status();world.focus?.({preventScroll:true});return;
  }
  if(!car||!chase||mode!=='drive'||view!=='street')return;
  chase.toggle(car);carLook=0;pitch=-.05;drag=null;
  paintDriveHUD();world.focus?.({preventScroll:true});
 }
+const trickLabels={
+ ready:['后空翻','点「后空翻」或按 K 起跳'],run:['取消','助跑 · 空格可刹停'],
+ air:['腾空','后空翻'],land:['落地','稳住 · 减速中'],done:['再来','后空翻 360° · 落地'],
+ cancelled:['重试','已刹停'],cancel:['刹停','已取消 · 减速中'],blocked:['重试','前方有障碍 · 稍后再试']
+};
+function ridgeHUD(active,phase){
+ const ridge=$('ridge'),button=$('bikeTrail'),r=bike?.race;
+ const show=active&&(!!phase||!!r),trail=windPark()?.trail;
+ if(button){
+  button.hidden=!active||!!phase||!window.BuptWindPark?.trail;
+  const title=r?'离开环线，返回原位 T':'去沙河风野公园的燕脊环线 T';
+  if(button.title!==title){button.title=title;button.textContent=r?'返回':'山地'}
+ }
+ const road=$('driveRoad'),label=r?'回起点':'回车道';
+ if(road&&road.textContent!==label){
+  road.textContent=label;road.title=label+' X';road.setAttribute('aria-label',label);
+ }
+ if(!ridge)return;
+ ridge.hidden=!show;
+ if(!show)return;
+ const set=(id,v)=>{const el=$(id);if(el&&el.textContent!==v)el.textContent=v};
+ set('ridgeWeather',dusk?'暮林':'晴昼');
+ const weather=$('ridgeMood'),name=dusk?'切换为晴昼':'切换为暮林';
+ if(weather?.getAttribute?.('aria-label')!==name)weather?.setAttribute?.('aria-label',name);
+ const map=$('ridgeMap'),dot=$('ridgeDot');
+ if(map?.style)map.style.display=phase?'none':'';
+ if(phase){
+  set('ridgeTitle','风野 · 试跳台');
+  set('ridgeTime',phase==='air'?Math.min(360,Math.round(180*bike.practice.turn/Math.PI))+'°':
+   phase==='done'?'360° 落地':cycle.state.sideOn?'侧拍 · V':'跟拍 · V');
+  return;
+ }
+ if(dot){
+  const near=trail?.sample(bike.x,bike.z);
+  if(dot.style)dot.style.display=near?.inside?'':'none';
+  if(near?.inside){dot.setAttribute('cx',bike.x.toFixed(1));dot.setAttribute('cy',bike.z.toFixed(1))}
+ }
+ const seconds=t=>t.toFixed(1)+' s';
+ set('ridgeTitle',r.notify>0?(r.best===r.last?'个人最佳':'上圈用时'):'燕脊 · '+(r.laps+1)+' 圈');
+ set('ridgeTime',r.notify>0?seconds(r.last):!r.live?'请回起点':r.clock?seconds(r.clock):'323 m · 顺时针');
+}
+function trickHUD(active){
+ const slip=$('bikeDrift'),jump=$('bikeJump'),back=$('bikeReturn');
+ if(!jump||!slip||!back)return '';
+ const phase=bike?.practice?.phase,held=!!(keys.j||driftHold);
+ ridgeHUD(active,phase);
+ slip.hidden=!active||!!phase;jump.hidden=!active;back.hidden=!active||!phase;
+ if(!active)return '';
+ const item=trickLabels[phase],text=item?item[0]:'试跳台';
+ if(jump.textContent!==text){
+  jump.textContent=text;
+  jump.title=phase?text+' K':'去沙河南门外的虚构风野练习后空翻 K，可返回原位';
+ }
+ const off=phase==='air'||phase==='land'||phase==='cancel';
+ if(jump.disabled!==off)jump.disabled=off;
+ if(phase==='air')jump.style?.setProperty?.('--turn',Math.round(100*bike.practice.turn/(2*Math.PI))+'%');
+ if(jump.dataset&&jump.dataset.phase!==(phase||''))jump.dataset.phase=phase||'';
+ if(slip.getAttribute?.('aria-pressed')!==String(held))slip.setAttribute?.('aria-pressed',String(held));
+ if(item)return item[1];
+ if(Math.abs(bike.skid)>.085)return held?'漂移中 · 松开回正':'后轮回正';
+ if(held)return bike.speed<3.12?'先骑到 12 km/h':bike.race?.assist>.7?'入弯自动漂移':'按住漂移并转向';
+ if(bike.race){
+  if(!bike.race.live)return '偏离环线 · 回起点重试';
+  if(bike.speed<.18)return '向前踏车 · 点时速循线巡航';
+  if(bike.race.assist<.3)return '手动转向';
+  if(bike.race.notify>0)return '最快一圈 '+bike.race.best.toFixed(1)+' s';
+  if(bike.grade>.052)return '上坡 · 踩踏';
+  if(bike.grade<-.052)return '下坡 · 顺势滑行';
+  return cruise?'循线巡航':'循线 · 弯道按住漂移';
+ }
+ if(bike.surface==='track')return '燕脊环线 · 点山地计时';
+ return '';
+}
 function paintDriveHUD(){
  const riding=!!bike,vehicle=bike||car,active=!!vehicle&&view==='street'&&touring;
+ const practicing=!!bike?.practice,action=trickHUD(active&&riding);
  const hud=$('driveHUD'),hood=$('driveHood'),speed=$('driveSpeed'),gear=$('driveGear'),msg=$('driveNote');
  if(hud)hud.hidden=!active;if(hood)hood.hidden=!active||riding||chaseActive();
  const cameraButton=$('driveCamera'),layer=$('vehicleLayer');
@@ -1341,11 +1592,11 @@ function paintDriveHUD(){
   if(ds.bikeCruise!==(cruise?'on':'off'))ds.bikeCruise=cruise?'on':'off';
  }
  if(cameraButton){
-  const title=riding?(cinema?'切换到骑手视角':bikeActive()?'切换到电影跟骑':'切换到第三人称跟骑'):
+  const title=practicing?(cycle.state.sideOn?'切换到跟拍':'切换到侧拍'):riding?(cinema?'切换到骑手视角':bikeActive()?'切换到电影跟骑':'切换到第三人称跟骑'):
    chaseActive()?'切换到车内视角':'切换到第三人称跟车';
   if(cameraButton.title!==title){
    cameraButton.title=title;cameraButton.setAttribute('aria-label',title);
-   cameraButton.textContent=riding?(cinema?'骑手 V':bikeActive()?'电影 V':'跟骑 V'):chaseActive()?'车内 V':'跟车 V';
+   cameraButton.textContent=practicing?(cycle.state.sideOn?'跟拍 V':'侧拍 V'):riding?(cinema?'骑手 V':bikeActive()?'电影 V':'跟骑 V'):chaseActive()?'车内 V':'跟车 V';
   }
  }
  if(layer&&!follower()&&!layer.hidden)layer.hidden=true;
@@ -1356,12 +1607,14 @@ function paintDriveHUD(){
   if(hint.textContent!==info)hint.textContent=info;
   if(hint.hidden!==cinema)hint.hidden=cinema;
  }
- if(readout&&readout.dataset?.cyclist!==(riding?'yes':'no')){
-  readout.dataset.cyclist=riding?'yes':'no';
+ const hasCruise=riding&&!practicing;
+ const cabin=bike?.race?'course':hasCruise?'yes':practicing?'practice':'no';
+ if(readout&&readout.dataset?.cyclist!==cabin){
+  readout.dataset.cyclist=cabin;
   hud?.setAttribute?.('aria-label',riding?'骑行仪表':'驾驶仪表');
-  readout.title=riding?'点击切换定速巡航 P（自行转弯，刹车退出）':'';
-  readout.style.cursor=riding?'pointer':'';
-  if(riding){
+  readout.title=bike?.race?'点击切换环线巡航 P（手动转向接管，刹车退出）':hasCruise?'点击切换定速巡航 P（自行转弯，刹车退出）':'';
+  readout.style.cursor=hasCruise?'pointer':'';
+  if(hasCruise){
    readout.setAttribute('role','button');readout.setAttribute('aria-keyshortcuts','P');
    readout.tabIndex=0;readout.onclick=toggleCruise;
    readout.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)toggleCruise()}};
@@ -1371,20 +1624,20 @@ function paintDriveHUD(){
   }
  }
  if(speed){const km=Math.round(Math.abs(vehicle?.speed||0)*3.6).toString();if(speed.value!==km)speed.value=km;}
- if(readout&&riding&&readout.getAttribute('aria-pressed')!==String(!!cruise)){
+ if(readout&&hasCruise&&readout.getAttribute('aria-pressed')!==String(!!cruise)){
   readout.setAttribute('aria-pressed',String(!!cruise));
-  readout.setAttribute('aria-label',cruise?'退出定速巡航':'定速巡航，自行转弯，刹车退出');
+  readout.setAttribute('aria-label',cruise?'退出定速巡航':bike.race?'环线巡航，手动接管，刹车退出':'定速巡航，自行转弯，刹车退出');
  }
  if(gear){
-  const g=brakeHold||keys[' ']||(riding?bike.braking||bikeBrake:chase?.state.braking)?'B':
+  const g=bike?.practice?.phase==='air'?'↻':Math.abs(bike?.skid||0)>.085?'漂':brakeHold||keys[' ']||(riding?bike.braking||bikeBrake:chase?.state.braking)?'B':
    (vehicle?.speed||0)<-.07?'R':riding?(cruise?'巡':bike.fast?'快':'骑'):'D';
   if(gear.textContent!==g)gear.textContent=g;
  }
  if(msg){
-  const note=vehicle?.yielding||vehicle?.reason==='yield'?'减速礼让':
+  const note=practicing?action:vehicle?.yielding||vehicle?.reason==='yield'?'减速礼让':
    vehicle?.blocked?({water:'湖岸 · 请转向',tree:'树干 · 请绕行',boundary:'游览区边界',slope:'坡顶请步行'}[vehicle.reason]||(riding?'按 S 退推，或下车':'请倒车或转向')):
-   riding&&cruise?'定速巡航':driveMessage||({grass:'草地 · 缓行',walk:'步道 · 慢行',plaza:'广场 · 慢行'}[vehicle?.surface]||
-    (riding?(bike.fast?'加速骑行':!bike.effort&&bike.speed>.1?'滑行':bike.speed<-.07?'向后推车':'校园骑行'):'校园道路'));
+   action|| (riding&&cruise?'定速巡航':driveMessage||({grass:'草地 · 缓行',walk:'步道 · 慢行',plaza:'广场 · 慢行'}[vehicle?.surface]||
+    (riding?(bike.fast?'加速骑行':!bike.effort&&bike.speed>.1?'滑行':bike.speed<-.07?'向后推车':'校园骑行'):'校园道路')));
   if(msg.textContent!==note)msg.textContent=note;
   msg.classList.toggle('drive-alert',!!(vehicle?.yielding||vehicle?.blocked));
  }
@@ -1398,7 +1651,7 @@ function setMode(value){
  }
  if(value!=='drive'){carLook=0;car=null;driveMessage='';brakeHold=false;if(chase)chase.state.external=true;}
  if(value!=='ride'){
-  bike=null;clearPedals();
+  practiceHome=trailHome=null;bike=null;clearPedals();
   if(cycle){cycle.state.external=true;cycle.state.cinematic=false}
  }
  if(mode!==value){
@@ -1446,6 +1699,7 @@ function render(){
  if(chaseActive())({x,y,z,a,p,F}=chase.frame(car,allowed,campus,width/height));
  else if(bikeActive())({x,y,z,a,p,F}=cycle.frame(bike,bikeOpen,driveNet,campus,width/height));
  else if(width/height<1)F*=Math.max(.68,width/height);
+ if(view==='street'&&!bikeActive())y+=windPark()?.trail?.height(pos[0],pos[1])||0;
  const sy=Math.sin(a),cy=Math.cos(a), sp=Math.sin(p), cp=Math.cos(p);
  if(Math.abs(Math.sin(a)-skyYaw)>.012){skyYaw=Math.sin(a);document.body.style.setProperty('--sun-x',Math.round(48+36*Math.cos(a+.32))+'%')}
  season?.pan(world,a,p,width/height,F);
@@ -1506,7 +1760,7 @@ function drawMap(){
 }
 function paintLabels(){
  const framed=inspectedSpot&&Math.hypot(pos[0]-inspectedSpot.x,pos[1]-inspectedSpot.z)<8;
- const show=touring&&view==='street'&&camera&&!framed&&!inFilm();
+ const show=touring&&view==='street'&&camera&&!framed&&!inFilm()&&!bike?.practice&&!bike?.race;
  for(const v of labelNodes){
   const el=v.el;
   if(!show){el.hidden=true;continue}
@@ -1522,7 +1776,7 @@ function status(){
  const s=campus.spots.slice().sort((a,b)=>Math.hypot(a.x-pos[0],a.z-pos[1])-Math.hypot(b.x-pos[0],b.z-pos[1]))[0], distance=s?Math.round(Math.hypot(s.x-pos[0],s.z-pos[1])):null;
  const text=sceneError||(view==='survey'?campus.name+' · '+(surveyTarget?.title||'结构')+'俯看':view==='air'?campus.name+' · 鸟瞰':(touring&&s?campus.name+' · '+s.name+(distance>10?' '+distance+' m':''):campus.name+' · 户外漫游'));
  if($('status').textContent!==text)$('status').textContent=text;paintDriveHUD(); $('status').dataset.position=pos.map(x=>x.toFixed(2)).join(',');
- $('local').hidden=!touring||view!=='street'||inFilm()||distance==null||distance>37;
+ $('local').hidden=!touring||view!=='street'||inFilm()||!!bike?.practice||!!bike?.race||distance==null||distance>37;
  if(!$('local').hidden){$('nearName').textContent=s.name;$('nearText').textContent=s.description;const a=$('nearSource');a.hidden=typeof s.source!=='string'||!s.source.startsWith('https://');if(!a.hidden)a.href=s.source;}
 }
 function setStreet(){view='street';$('overlook').classList.remove('selected');$('overlook').textContent='鸟瞰';$('reticle').hidden=!touring}
@@ -1548,7 +1802,8 @@ function select(id){
  $('headline').textContent=campus.name;$('eyebrow').textContent='BEIJING / '+(campus.en||id).toUpperCase();$('subhead').textContent=campus.subtitle||'';$('intro').textContent=campus.description||'';$('mapNote').textContent=campus.mapNote||'建筑与路径为近似重建。';
  labelNodes=campus.spots.map(spot=>{const el=document.createElement('span');el.textContent=spot.name;el.hidden=true;return {spot,el}});$('waypoints').replaceChildren(...labelNodes.map(v=>v.el));
  $('refs').replaceChildren(...[...(campus.sources||[]),...(season?.sources||[]),...((campusID==='shahe'?window.ShaheDetail:window.HaidianDetail)?.sources||[])].filter((o,i,links)=>links.findIndex(q=>q.url===o.url)===i).map(o=>{const li=document.createElement('li'),a=document.createElement('a');a.href=o.url;a.textContent=o.title;a.target='_blank';a.rel='noopener';li.append(a);return li}));
- const spotMenu=windPark()?[...campus.spots.filter(o=>o.en==='Windfield / South Gate'),...campus.spots.filter(o=>o.en!=='Windfield / South Gate')]:campus.spots;
+ const featured=o=>o.en==='Windfield / South Gate'||o.en==='Swallow Ridge';
+ const spotMenu=windPark()?[...campus.spots.filter(featured),...campus.spots.filter(o=>!featured(o))]:campus.spots;
  $('spotList').replaceChildren(...spotMenu.map(o=>{const b=document.createElement('button'),s=document.createElement('small');b.type='button';b.dataset.landmarkIndex=String(campus.spots.indexOf(o));b.append(document.createTextNode(o.name));s.textContent=o.en||'';b.append(s);b.onclick=()=>spotFocus(o);return b}));
  all('[data-campus]').forEach(e=>{const current=e.dataset.campus===id;e.classList.toggle('active',current);e.setAttribute('aria-pressed',String(current));e.disabled=!cs[e.dataset.campus]});compileScene();reset();
 }
@@ -1608,6 +1863,10 @@ function key(e,on){const k=e.key.toLowerCase();if(!on)keys[k]=false;if(/^(INPUT|
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  if(k==='b'&&on&&!e.repeat){e.preventDefault();$('ride').click();return}
  if((mode==='drive'||mode==='ride')&&view==='street'){
+  if(bike&&k==='j'&&!bike.practice){e.preventDefault();keys.j=on;return}
+  if(bike&&k==='k'&&on&&!e.repeat){e.preventDefault();tryBackflip();return}
+  if(bike&&k==='t'&&on&&!e.repeat){e.preventDefault();startTrail();return}
+  if((bike?.practice||bike?.race)&&k==='escape'&&on&&!e.repeat){e.preventDefault();leavePractice();return}
   if(k==='p'&&bike&&on&&!e.repeat){e.preventDefault();toggleCruise();return}
   if(bike&&on&&(k==='w'||k==='arrowup'))bikeBrake=false;
   if(bike&&on&&(k==='s'||k==='arrowdown'||k===' '))cruise=0;
@@ -1656,8 +1915,25 @@ if(typeof riderControl?.querySelectorAll==='function'&&typeof riderDesign?.setRi
  syncRider();riderControl.hidden=false;
 }
 if($('driveCamera'))$('driveCamera').onclick=switchDriveCamera;
+if($('bikeJump'))$('bikeJump').onclick=tryBackflip;
+if($('bikeTrail'))$('bikeTrail').onclick=()=>startTrail();
+if($('ridgeMood'))$('ridgeMood').onclick=()=>{
+ $('lighting').click();paintDriveHUD();world.focus?.({preventScroll:true});
+};
+if($('bikeReturn'))$('bikeReturn').onclick=leavePractice;
+if($('bikeDrift')){
+ const button=$('bikeDrift');
+ button.onpointerdown=e=>{
+  if(e.button>0||!bike||bike.practice)return;
+  e.preventDefault();button.setPointerCapture(e.pointerId);driftHold=true;
+ };
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>{driftHold=false};
+ // Screen readers and switch controls may issue a click without a pointer.
+ button.onclick=e=>{if(e?.detail===0){driftHold=!driftHold;paintDriveHUD()}};
+}
 if($('driveRoad'))$('driveRoad').onclick=()=>{
  if(bike){
+  if(bike.race){startTrail(true);return}
   if(!mountBike(pos[0],pos[1],yaw,true)){
    const [x,z,a]=campus.spawn;mountBike(x,z,a*rad,true);
   }
@@ -1758,8 +2034,8 @@ let last=performance.now(), lastStatus=0;function frame(now){const dt=Math.min((
   if(brake||reverse)cruise=0;
   const pedals={forward:!dialog&&(keys.w||keys.arrowup),reverse:!dialog&&reverse,
    left:!dialog&&(keys.a||keys.q||keys.arrowleft),right:!dialog&&(keys.d||keys.e||keys.arrowright),
-   brake,fast:keys.shift||touchSprint,rear:!dialog&&keys.r,drag:!!drag,cruise};
-  bike=cycle.step(bike,driveNet,bikeOpen,pedals,dt);
+   brake,fast:keys.shift||touchSprint,rear:!dialog&&keys.r,drag:!!drag,cruise,drift:!dialog&&(keys.j||driftHold)};
+  if(!bike.practice||!dialog)bike=cycle.step(bike,driveNet,bikeOpen,pedals,dt);
   if(bike.blocked||bike.yielding)cruise=0;
   if(!bike.speed)bikeBrake=false;
   cycle.update(bike,dt,pedals);
@@ -1774,6 +2050,8 @@ document.body.classList.toggle('day',!dusk);$('lighting').querySelector('span').
 initGL();if(cs.shahe||cs.haidian){select(cs.shahe?'shahe':'haidian');requestAnimationFrame(frame)}else{$('status').textContent='校区资料未加载'}
 window.atlasState=()=>({campus:campusID,pos:[...pos],yaw,view,mode,dusk,speed:bike?.speed||car?.speed||0,driveView:mode!=='drive'?null:chaseActive()?'chase':view==='street'?'cockpit':view,
  rideView:!bike?null:inFilm()?'cinema':bikeActive()?'chase':view==='street'?'rider':view,
- bike:bike?{crank:bike.crank,spin:bike.spin,roll:bike.roll,fast:!!bike.fast,cadence:bike.cadence,cruise}:null,
+ bike:bike?{crank:bike.crank,spin:bike.spin,roll:bike.roll,fast:!!bike.fast,cadence:bike.cadence,cruise,
+  skid:bike.skid,phase:bike.practice?.phase||null,lift:bike.practice?.lift||0,flip:bike.practice?.turn||0,
+  grade:bike.grade,ground:bike.ground,circuit:bike.race?{...bike.race}:null}:null,
  driveSurface:bike?.surface||car?.surface,driveBlocked:bike?.reason||car?.reason||null,yielding:!!(bike?.yielding||car?.yielding),
  braking:bike?bike.braking:!!car&&!!chase?.state.braking,steering:bike?.turn||car?.turn||0,eye:camera?[camera.x,camera.y,camera.z]:null,webgl:!!gl,software:!!software,triangles:count/3,life:life?{people:life.people.length,cats:life.cats.length,ducks:life.ducks.length,grass:life.patches.length,responded:life.responded,active:life.active?.p.type}:undefined});
